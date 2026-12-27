@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+
+# QA staging & previews (never deploy)
+.qa/
+
+# Logs & caches
+*.log
+npm-debug.log*
+.eslintcache
+.stylelintcache
+coverage/
+
+# Environment & local secrets
+.env
+.env.local
+.env.*.local
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+
+# Blender backup files
+*.blend1
+*.blend2

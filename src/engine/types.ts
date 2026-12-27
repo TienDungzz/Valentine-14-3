@@ -1,0 +1,18 @@
+import type { StarId, WindupStep } from '@/domain/messages';
+
+export interface ProjectedStarPoint {
+  readonly id: StarId;
+  readonly x: number;
+  readonly y: number;
+  readonly visible: boolean;
+}
+
+export interface StoryEngineAdapter {
+  preloadScene1(): Promise<void>;
+  playWindupStep(step: WindupStep, reducedMotion: boolean): Promise<void>;
+  transitionToConstellation(reducedMotion: boolean): Promise<void>;
+  syncOpenedStars(openedStarIds: ReadonlySet<StarId>, finaleUnlocked: boolean): void;
+  resetToScene1(): void;
+  setReducedMotion(enabled: boolean): void;
+  dispose(): void;
+}
