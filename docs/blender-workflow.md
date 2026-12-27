@@ -1,54 +1,49 @@
-# Quy trình dựng mô hình 3D bằng Blender MCP — Valentine Trắng 14/3
+# Quy trình dựng và tích hợp mô hình 3D (Meshy & Blender) — Valentine Trắng 14/3
 
-## 1. Vai trò và trạng thái
+## 1. Vai trò và nguyên tắc tách bộ phận
 
-Dự án có thể dùng Blender MCP (hoặc quy trình dựng 3D offline tương đương) để dựng/chỉnh mô hình Hộp Nhạc Pha Lê, chìa khóa lên dây, bông hồng pha lê, mẫu vì sao trắng và xuất GLB. MCP chỉ là công cụ trong quá trình sản xuất tài nguyên, **không** phải dependency của website lúc chạy.
+Dự án sử dụng quy trình kết hợp **Meshy Desktop** (tạo các chi tiết chạm khắc/điêu khắc tinh xảo), **Blender** *(tùy chọn khi cần chỉnh pivot/remesh/làm sạch mesh)* và **Three.js** *(dựng mặt bàn đêm xuân, dán chữ `14 · 03`, tinh chỉnh vật liệu pha lê, cánh hoa trắng mùa xuân và bụi sao)*.
 
-Trước mỗi phiên dựng bằng Blender MCP, phải kiểm tra kết nối thực tế; không giả định Blender đang mở hay asset đã được dựng chỉ vì có mặt trong tài liệu.
+> **Nguyên tắc vàng:** **KHÔNG tạo gộp nguyên chiếc hộp nhạc đang mở kèm bông hồng và chìa khóa trong 1 file `.glb` duy nhất.** Phải tạo **tách rời từng bộ phận** để runtime web điều khiển độc lập được trục xoay chìa khóa (3 vòng), bản lề mở nắp (`0° → 30° → 95°`) và tốc độ xoay của bông hồng pha lê.
 
-## 2. Bắt đầu phiên dựng
+Công cụ Meshy/Blender chỉ phục vụ giai đoạn sản xuất tài nguyên; website runtime chỉ tải các file `.glb` đã qua kiểm chứng trong `public/models/`.
 
-1. Kiểm tra kết nối addon/MCP và phiên bản Blender đang chạy.
-2. Đọc thông tin scene hiện tại (file, object, collection, camera, đơn vị); không giả định scene trống.
-3. Xác định collection và đường dẫn lưu nguồn trong `art/`; sao lưu bản nguồn trước thay đổi lớn.
-4. Thực thi script `bpy` theo từng tác vụ có kiểm soát và kiểm tra hình ảnh preview từ nhiều góc máy sau mỗi thay đổi.
-5. Nếu kết nối chưa sẵn sàng, ghi rõ bước chưa thực hiện; có thể chuẩn bị script/hình học prototype trên Three.js trước nhưng không báo đã kiểm chứng trong Blender.
+## 2. Danh sách mô hình tách rời và hợp đồng đặt tên
 
-## 3. Phân chia mô hình và hợp đồng đặt tên
+| # | Tên file `.glb` | Thành phần & yêu cầu hình học | Mục tiêu đa giác (Smart Topology / Quad) | Nguồn tạo khuyến nghị | Đích runtime |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `musicbox-base.glb` | Thân hộp chữ nhật pha lê cắt cạnh kim cương, lòng trong rỗng, 4 chân chạm khắc bạc-vàng, tấm plaque trước **phẳng trống** (không in chữ `14 · 03` bằng AI) | `8k – 15k` faces | **Meshy Desktop** *(bắt buộc #1)* | `public/models/music-box/` |
+| 2 | `crystal-rose.glb` | Bông hồng pha lê trắng nhiều lớp cánh, cuống thẳng đứng cân chính tâm trên đế xoay tròn nhỏ viền vàng champagne | `8k – 15k` faces | **Meshy Desktop** *(bắt buộc #2)* | `public/models/music-box/` |
+| 3 | `windup-key.glb` | Chìa khóa lên dây cót cổ điển màu vàng champagne, tay vặn đối xứng, trục cắm thẳng dọc một trục | `2k – 5k` faces | **Meshy Desktop** *(bắt buộc #3)* | `public/models/music-box/` |
+| 4 | `musicbox-lid.glb` | Nắp pha lê vát cạnh chữ nhật có viền bạc-vàng và khóa cài nhỏ phía trước | `3k – 6k` faces | **Meshy Desktop** *(khuyến nghị)* hoặc **Three.js** đo khít 100% theo `musicbox-base.glb` | `public/models/music-box/` |
+| 5 | `white-star.glb` | 1 mẫu vì sao pha lê 5 cánh cắt cạnh dùng chung cho cả **14 vì sao** | `500 – 1.5k` faces | *Tùy chọn* (có thể dựng hình học 5 cánh cắt cạnh trực tiếp bằng Three.js siêu nhẹ) | `public/models/props/` |
 
-| Collection nguồn | Nội dung | Node/Pivot hợp đồng | Đích xuất |
-| --- | --- | --- | --- |
-| `PROP_MusicBox` | Thân hộp nhạc pha lê, viền bạc/vàng, nắp bản lề, hoa văn `14 · 03` | `musicbox_base`, `musicbox_lid` (pivot đúng cạnh bản lề) | `public/models/music-box/` |
-| `PROP_WindupKey` | Chìa khóa lên dây cót bên hông hộp nhạc | `windup_key` (pivot đúng trục xoay) | `public/models/music-box/` |
-| `PROP_Centerpiece` | Bông hồng pha lê trắng trên đế xoay ở tâm hộp nhạc | `centerpiece_pivot`, `crystal_rose` | `public/models/music-box/` |
-| `PROP_WhiteStar` | Một mẫu vì sao pha lê trắng tối ưu dùng chung cho 14 vì sao | `white_star` (tâm hình học chuẩn) | `public/models/props/` |
-| `ENV_WinterTable` | Mặt bàn/bệ tuyết nhẹ và chi tiết nền đặt hộp nhạc | `winter_surface` | `public/models/environment/` |
-| `REF_Cameras` | Camera tham khảo Cảnh 1 & Cảnh 2 (desktop/mobile) | Không xuất vào GLB runtime | Lưu trong `art/scenes/` |
+### Thành phần KHÔNG cần tạo bằng Meshy (dựng trực tiếp bằng Three.js / CSS-SVG)
 
-- Cố định tên node/pivot hợp đồng trước khi code runtime tham chiếu.
-- Dùng **1 mẫu `PROP_WhiteStar` duy nhất** rồi tái sử dụng geometry cho 14 vì sao trong runtime thay vì xuất 14 mesh trùng lặp.
-- Home **Hai cánh mở** dùng DOM/CSS + SVG, không cần dựng model Blender riêng.
+- **Chữ khắc `14 · 03`:** Vẽ texture sắc nét ở runtime dán khít lên tấm plaque trước của `musicbox-base.glb`.
+- **Mặt bàn gỗ tối phản chiếu (`ENV_CrystalTable`) & bệ gỗ Cảnh 2:** Dựng bằng Three.js + PBR material để dễ căn góc máy responsive trên Desktop & Mobile (không dùng tuyết).
+- **Cánh hoa trắng mùa xuân & bụi ánh sao pha lê:** Dựng bằng `InstancedMesh` / `Points` nhẹ và giảm mật độ tự động trên máy yếu.
+- **Đường nối chòm sao 14 vì sao & khung Kính Pha Lê Home:** Dựng động bằng Three.js và CSS/SVG.
 
-## 4. Đơn vị, pivot và vật liệu pha lê
+## 3. Tiêu chuẩn xuất từ Meshy Desktop / Blender
 
-- Đơn vị nguồn là mét (`unit scale = 1`). Để glTF exporter tự chuyển hệ trục sang Y-up; kiểm tra hướng và tỷ lệ trực tiếp trong Three.js, không đổi trục hai lần.
-- **Pivot bắt buộc chính xác:**
-  - `musicbox_lid`: đặt tại trục bản lề sau để xoay mở mượt từ `0°` → `30°` (nhịp 1) → `95°` (nhịp 2 & 3) mà không bị xuyên thân hộp.
-  - `windup_key`: đặt đúng tâm trục cắm vào hông hộp nhạc để xoay tròn đúng 3 vòng theo 3 nhịp.
-  - `centerpiece_pivot`: đặt tại tâm đáy bông hồng pha lê để xoay đều tại chỗ.
-- **Vật liệu PBR & pha lê:** Kiểm tra bounding box, normal, UV và độ trong mờ (`transmission` / `roughness` / `metalness` / `emissive`). Tránh vật liệu procedural phức tạp không xuất được sang glTF; nếu dùng hiệu ứng khúc xạ/pha lê nặng, kiểm chứng thực tế trên mobile GPU trước khi chốt.
-- Tìm shader node theo `type` trong script `bpy`, không dựa tên hiển thị có thể bị bản địa hóa.
+- **Định dạng:** `.glb` kèm PBR textures nhúng sẵn.
+- **Độ phân giải texture:** **1024 × 1024 (1K)** để cân bằng độ nét và tốc độ tải trên mobile (tránh xuất 4K gây nặng bộ nhớ).
+- **Đơn vị & hướng trục:** Hệ mét (`unit scale = 1`), chuẩn glTF `Y-up`. Không lật trục hai lần khi đưa vào Three.js.
+- **Pivot & căn chỉnh:**
+  - `musicbox-lid`: pivot xoay tại cạnh bản lề sau để mở từ `0° → 30° → 95°` không xuyên thân hộp (có thể bọc `Group` bản lề trong Three.js nếu Meshy đặt tâm ở giữa).
+  - `windup-key`: trục thân thẳng để xoay tròn 3 vòng (`3 × 360°`) đúng tâm cắm bên hông phải hộp nhạc.
+  - `crystal-rose`: đế tròn cân giữa trục `Y` để xoay tại chỗ không đảo.
+- **Vật liệu pha lê trong runtime:** Sau khi nạp GLB vào Three.js, cho phép tinh chỉnh lại lớp pha lê sang `MeshPhysicalMaterial` (hoặc vật liệu kính tối ưu theo preset mobile/desktop) để đạt hiệu ứng bắt sáng và phản chiếu chuẩn mockup.
 
-## 5. Lựa chọn nguồn asset
+## 4. Quy trình QA (Staging → Runtime)
 
-- Ưu tiên dựng sạch bằng `bpy` (hoặc kết hợp hình học procedural Three.js ở giai đoạn prototype) để kiểm soát chặt số tam giác, topology và pivot của hộp nhạc, chìa khóa, bông hồng và vì sao.
-- Nếu sử dụng dịch vụ tạo 3D ngoài (như Meshy) hoặc thư viện asset cho từng chi tiết riêng lẻ (ví dụ bông hồng pha lê hay họa tiết trang trí), luôn ghi nguồn/giấy phép, kiểm tra kỹ scale, topology, UV, pivot và QA trước khi đưa vào `public/`. Không dùng một yêu cầu tạo 3D để dựng cả cảnh tổng thể.
-
-## 6. Xuất và kiểm chứng (Staging → Runtime)
-
-1. Lưu file `.blend` và texture gốc trong `art/` theo nhóm; lưu script dựng lại trong `scripts/blender/`.
-2. Chọn đúng collection/object cần xuất; không kèm camera, đèn mặc định hay object ẩn ngoài hợp đồng.
-3. Xuất GLB thử vào `.qa/`, mở kiểm tra trực tiếp bằng loader Three.js dự kiến: xác nhận kích thước, pivot bản lề nắp, trục xoay chìa khóa, normal, vật liệu pha lê và màu sắc dưới ánh sáng đêm.
-4. Tối ưu mesh/texture; chỉ bật nén Meshopt/Draco/KTX2 khi loader web đã cấu hình decoder tương ứng và đã QA sau nén.
-5. Chuyển bản đạt chuẩn vào `public/models/`, cập nhật `public/assets-manifest.json` và ghi rõ giấy phép. Không ghi đè file master bằng bản nén runtime.
-6. Kiểm tra trọn luồng trên cả desktop và mobile; ảnh render trong Blender không thay thế kiểm chứng trên trình duyệt thực tế.
+1. Lưu ảnh tham chiếu (như `art/references/style-ref-musicbox.jpg`), file `.blend` gốc (nếu có) và ghi nhận nguồn/giấy phép trong `art/`.
+2. Thả các file `.glb` vừa xuất từ Meshy Desktop / Blender vào **`.qa/models/`** (thư mục staging, không deploy).
+3. Kiểm tra trực tiếp bằng loader Three.js trên trình duyệt:
+   - So khớp kích thước, tỷ lệ và điểm lắp ghép giữa `musicbox-base`, `musicbox-lid`, `crystal-rose` và `windup-key`.
+   - Kiểm tra normal, lỗ hổng mesh, độ mịn cánh hoa hồng và màu sắc kim loại/pha lê dưới ánh sáng đêm xuân.
+   - Xác minh chuyển động: đóng kín nắp ở Home, mở nắp `30° → 95°` qua 3 nhịp, quay chìa khóa 3 vòng và xoay bông hồng không bị xuyên cắt hay lắc tâm.
+4. Tối ưu lại mesh/texture nếu vượt ngân sách dung lượng; chỉ bật nén Draco/Meshopt/KTX2 khi loader web đã cấu hình decoder tương ứng và đã QA sau nén.
+5. Chuyển bản đạt chuẩn vào `public/models/music-box/`, cập nhật `public/assets-manifest.json`. Không ghi đè file master nguồn bằng bản nén runtime.
+6. Nếu dùng Blender MCP để sửa pivot/remesh: kiểm tra kết nối trước mỗi phiên, tách script `scripts/blender/` theo `build`/`validate`/`export` và chỉ thao tác trong collection được giao.

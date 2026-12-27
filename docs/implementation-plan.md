@@ -1,19 +1,86 @@
-# Kế hoạch triển khai — Valentine Trắng 14/3
+# Kế hoạch triển khai chi tiết theo giai đoạn — Valentine Trắng 14/3
 
-Đây là kế hoạch thực thi mục tiêu, chưa đánh dấu hạng mục nào đã hoàn thành. Phạm vi theo [yêu cầu sản phẩm](product-requirements.md), hình ảnh và nội dung theo [storyboard](scene-design.md).
+Phạm vi theo [yêu cầu sản phẩm](product-requirements.md), hình ảnh theo [storyboard](scene-design.md), thiết kế kỹ thuật tại [technical-design.md](technical-design.md) và bộ 5 mockup **Kính Pha Lê Đêm Xuân Tháng 3** đã chốt.
 
-## 1. Lộ trình 5 mốc chính
+---
 
-| Mốc | Đầu ra chính | Điều kiện hoàn thành (DoD) |
-| --- | --- | --- |
-| **1. Nền tảng & Domain lõi** | Khởi tạo stack (Vite + React + TS strict + Three.js + CSS BEM); cấu trúc thư mục; state machine `domain/story`; logic `domain/messages` (3 câu dẫn, 14 sao, 1 lời kết); bộ nội dung `content/*.vi.ts`; cấu hình lint/typecheck/test | Chạy xanh toàn bộ unit test cho state machine (3 nhịp, 14/14, chống đếm trùng, mở khóa lời kết, reset); các lệnh `build`/`typecheck`/`lint`/`test` hoạt động |
-| **2. Home Hai cánh mở & Blockout Cảnh 1** | Màn `features/home-entry/` (`14 · 03`) tải ngầm Cảnh 1 + trạng thái lỗi/thử lại; dựng blockout 3D Hộp Nhạc Pha Lê trên mặt bàn tuyết; camera responsive desktop/mobile; nút “Lên dây cót (1/3)” | Mở cửa mượt → `scene1Ready` → focus đúng nút lên dây; không mở vào cảnh trống; không lộ cảnh dưới cửa; bố cục rõ trên cả desktop lẫn mobile |
-| **3. 3 Nhịp Lên Dây & Chuyển cảnh liền mạch** | Hoạt cảnh chìa khóa xoay 3 vòng, nắp hộp mở dần, bông hồng pha lê xoay, 14 vì sao bay lên theo đợt `4 + 5 + 5`; hiển thị 3 câu dẫn; camera timeline lùi & hướng lên vòm 14 vì sao | Tay/nút bị khóa khi đang chạy nhịp; 3 nhịp đồng bộ mượt, chuyển camera liền mạch trong cùng scene graph; giảm chuyển động vẫn đi trọn sang Cảnh 2 |
-| **4. Cảnh 2 (14 Vì Sao) & Lời Kết 14/14** | Chòm 14 vì sao (`star-01..star-14`) phân biệt trạng thái chưa mở/đã mở + đường nối sáng; lớp nút DOM truy cập được; `MessageDialog`; bộ đếm `0/14 → 14/14`; `FinaleLetter` mở tự động khi đóng sao thứ 14 + nút “Đọc lại lời kết”; nút “Xem lại” | Mở đúng lời nhắn 1–1 theo từng sao; mở lại sao cũ không tăng tiến độ; đủ 14/14 kích hoạt lời kết đúng 1 lần; “Xem lại” đặt lại sạch về `0/3` và `0/14` ở Cảnh 1 |
-| **5. Nâng cấp mỹ thuật 3D, A11y & Tối ưu** | Hoàn thiện model/vật liệu pha lê, tuyết rơi, ánh sáng đêm 14/3 (qua Blender MCP / QA `.qa/` → `public/`); kiểm thử responsive (`320–1440px`, zoom 200%), bàn phím, screen reader, tab ẩn, rò rỉ bộ nhớ & tối ưu FPS mobile | Đạt đầy đủ các hạng mục trong [chiến lược kiểm thử](testing-strategy.md) và [cổng kiểm tra chất lượng](quality-checks.md); không rò rỉ tài nguyên khi lặp “Xem lại” |
+## Giai đoạn 1 — Nền tảng kỹ thuật, Tài nguyên 3D & Domain lõi
+**Mục tiêu:** Chốt đặc tả, dựng bộ khung dự án dễ bảo trì có rào chắn kiểm tra tự động, hoàn tất logic thuần `domain/` và tối ưu 3 model `.glb` từ Meshy.
 
-## 2. Nguyên tắc triển khai
+- [x] **1.1** Cập nhật đồng bộ toàn bộ 15 tài liệu `docs/` theo thiết kế **Kính Pha Lê Đêm Xuân Tháng 3** (bỏ tuyết mùa đông & cửa mở cũ).
+- [x] **1.2** Khởi tạo stack **Vite 8 + React + TypeScript 6 strict + Three.js + CSS BEM** kèm `tsconfig.app.json` / `tsconfig.node.json`.
+- [x] **1.3** Cấu hình rào chắn chất lượng tự động: ESLint 9 (`jsx-a11y` + khóa chiều phụ thuộc tầng), Stylelint BEM, Prettier, Vitest + Testing Library.
+- [x] **1.4** Cài đặt `src/domain/messages/`, `src/domain/story/`, `src/content/*.vi.ts`, `src/shared/styles/`, `src/shared/config/` và vượt qua 10/10 unit test.
+- [x] **1.5** Tạo bộ 12 ảnh Multi-view 4 góc (`art/references/`), QA và tối ưu 3 model `.glb` từ Meshy (`125.2 MB → 4.05 MB`) vào `public/models/music-box/` + cập nhật `public/assets-manifest.json`.
+- [ ] **1.6** Đồng bộ tên trạng thái mở đầu trong `src/domain/story/` (`openingDoors → revealingCrystal`), `src/content/ui.vi.ts` (câu dẫn Kính pha lê mờ), `src/shared/config/story-config.ts` và cập nhật unit test tương ứng.
 
-- **Chạy thông luồng sớm (Vertical Slice trước, mỹ thuật sâu sau):** Ở Mốc 2–4 ưu tiên dựng hình học 3D gọn nhẹ (procedural/blockout) để kiểm chứng sớm cảm giác 3 nhịp lên dây, chuyển camera và độ dễ chạm của 14 vì sao trên mobile; sau đó nâng cấp model chi tiết từ Blender qua quy trình `.qa/` → `public/` ở Mốc 5 (hoặc song song khi Mốc 3–4 ổn định).
-- **Quy trình tài nguyên 3D:** Áp dụng đúng [quy trình Blender MCP](blender-workflow.md) cho các collection `PROP_MusicBox`, `PROP_WindupKey`, `PROP_Centerpiece`, `PROP_WhiteStar`, `ENV_WinterTable`. Mọi bản xuất thử qua `.qa/` kiểm trên loader web trước khi vào `public/`.
-- **Loại bỏ hoàn toàn phạm vi cũ:** Không triển khai bất kỳ tính năng photobooth hay kịch bản Trung thu nào trong các mốc này.
+**Điều kiện hoàn thành (DoD):** `npm run check` và `npm run build` xanh 100%, 3 file `.glb` hợp lệ trong `public/models/music-box/`.
+
+---
+
+## Giai đoạn 2 — Không gian 3D Đêm Xuân & Lắp ghép Hộp Nhạc Pha Lê
+**Mục tiêu:** Dựng nền engine Three.js tách biệt hoàn toàn khỏi React, nạp và lắp khớp 3 model `.glb` thật cùng nắp pha lê Three.js và chữ `14 · 03` sắc nét.
+
+- [ ] **2.1** Xây `src/engine/runtime/`: vòng lặp `requestAnimationFrame` duy nhất, giới hạn `deltaSeconds ≤ 0.05s`, tạm dừng khi tab ẩn (`visibilitychange`), resize theo DPR có trần và `dispose()` sạch GPU.
+- [ ] **2.2** Xây `src/engine/assets/`: `GLTFLoader` đọc từ `public/assets-manifest.json`, validate manifest/URL, cache tài nguyên dùng chung và xử lý lỗi tải rõ ràng.
+- [ ] **2.3** Xây `src/engine/music-box/`: nạp `musicbox-base.glb`, `crystal-rose.glb`, `windup-key.glb`, tự đo `Box3` để chuẩn hóa tỷ lệ/vị trí khớp từng milimet (đế hoa nằm gọn trong lòng hộp, chìa khóa cắm chuẩn trục `X` bên hông phải).
+- [ ] **2.4** Dựng **nắp pha lê vát cạnh có bản lề** (`MeshPhysicalMaterial` trong suốt + viền kim loại vàng champagne + khóa cài nhỏ) đo khít 100% miệng hộp `musicbox-base.glb`, kèm texture chữ **`14 · 03`** sắc nét dán lên tấm plaque mặt trước.
+- [ ] **2.5** Xây `src/engine/effects/`: bầu trời đêm xuân xanh thẫm (`#080D1C`), **mặt bàn gỗ tối phản chiếu ánh đèn vàng champagne ấm** (`ENV_CrystalTable`), hệ hạt bụi ánh sao pha lê (`Points`) và cánh hoa trắng mùa xuân (`InstancedMesh`, không có tuyết).
+- [ ] **2.6** Xây `src/engine/camera/`: góc nhìn Cảnh 1 responsive riêng cho Desktop và Mobile (đảm bảo toàn bộ hộp nhạc + chìa khóa hiển thị cân đối, không bị nút dưới che).
+
+**Điều kiện hoàn thành (DoD):** Mở trình duyệt thấy chiếc Hộp Nhạc Pha Lê thật trên bàn gỗ tối vương cánh hoa trắng khớp sát Mockup 2; không lỗi console, không vỡ material hay lệch pivot.
+
+---
+
+## Giai đoạn 3 — Màn hình Home "Kính Pha Lê Mờ (`14 · 03`)" & Điều phối App
+**Mục tiêu:** Hoàn thiện lớp giao diện mở đầu **Kính pha lê mờ** tải ngầm Cảnh 1 và nối sạch `domain/story` ↔ `engine` thông qua `app/model`.
+
+- [ ] **3.1** Xây `src/shared/lib/`: tiện ích `prefers-reduced-motion` (hỗ trợ cả hệ thống lẫn nút bật/tắt thủ công) và `focus-trap` tái sử dụng cho hộp thoại.
+- [ ] **3.2** Xây `src/shared/ui/`: các thành phần cơ bản (nút pill phát sáng chuẩn vùng chạm ≥ `44 × 44px`, badge kính mờ, dialog nền tảng).
+- [ ] **3.3** Xây `src/app/model/`: Story controller kết nối `domain/story` state machine với `StoryEngineAdapter`, quản lý `sessionToken` hủy callback đến muộn và chặn kích hoạt trùng.
+- [ ] **3.4** Xây `src/features/home-entry/`: lớp **Kính pha lê mờ (`14 · 03`)** với 4 góc kính cắt cạnh CSS/SVG, huy hiệu `14 · 03`, tiêu đề/CTA giữa, logo góc trên trái, nút **“Giảm chuyển động”** góc dưới phải, trạng thái tải thật & báo lỗi kèm **“Thử lại”**.
+- [ ] **3.5** Cài đặt hiệu ứng mở kính (vầng sáng ấm lan tỏa làm tan lớp kính pha lê + camera tiến nhẹ vào Cảnh 1; hỗ trợ đường hoàn tất trực tiếp khi bật giảm chuyển động), khóa tương tác/`inert` cảnh dưới khi kính chưa mở và chuyển focus chuẩn sang nút **“Lên dây cót (1/3)”**.
+- [ ] **3.6** Viết unit/integration test cho `home-entry` (tải lỗi/thử lại, nhấn nhanh không chạy trùng, reduced motion, không lộ scene khi kính đang phủ).
+
+**Điều kiện hoàn thành (DoD):** Luồng `homeLoading → homeReady → revealingCrystal → scene1Ready` hoạt động mượt trên Desktop & Mobile, qua sạch `npm run check`.
+
+---
+
+## Giai đoạn 4 — Hoạt cảnh 3 Nhịp Lên Dây & Chuyển cảnh liền mạch
+**Mục tiêu:** Hiện thực hóa trọn vẹn cơ chế **3 nhịp lên dây cót** thả **`4 + 5 + 5 = 14` vì sao** và chuyển camera mượt trong cùng một không gian 3D.
+
+- [ ] **4.1** Xây `src/features/windup-controls/`: thanh chấm tiến độ `0/3 → 3/3`, câu dẫn nghiêng ngắn có `aria-live="polite"`, nút **“Lên dây cót (1/3)” → “(2/3)” → “(3/3)”** tự khóa khi đang chạy nhịp.
+- [ ] **4.2** Lập trình timeline 3 nhịp trong `src/engine/music-box/`: mỗi nhịp xoay chìa khóa 1 vòng (`360°`), mở nắp bản lề (`0° → 30° → 95°`), tăng dần ánh sáng vàng champagne bên trong và bật/tăng độ mượt xoay bông hồng pha lê.
+- [ ] **4.3** Xây `src/engine/stars/` (phần bay lên): tạo hình học 14 vì sao pha lê 5 cánh cắt cạnh dùng chung 1 geometry; giải phóng làn sao bay lên từ miệng hộp nhạc kèm vệt bụi sáng theo 3 đợt **`4 + 5 + 5 = 14` sao**.
+- [ ] **4.4** Lập trình camera timeline đơn nhất trong `src/engine/camera/`: sau nhịp 3, lùi camera thu nhỏ Hộp Nhạc Pha Lê xuống bệ gỗ tối ở mép dưới đồng thời ngẩng lên bầu trời đêm xuân theo 14 vì sao.
+- [ ] **4.5** Cài đặt chế độ giảm chuyển động cho cả 3 nhịp và chuyển cảnh (rút gọn/bỏ quỹ đạo camera dài nhưng giữ trọn đủ 3 nhịp → Cảnh 2) và kiểm tra tạm dừng/tiếp tục khi ẩn tab.
+
+**Điều kiện hoàn thành (DoD):** Nhấn đủ 3 nhịp chạy mượt không thể spam trùng, hộp nhạc mở đúng bản lề không xuyên vật thể, chuyển cảnh liền mạch sang Cảnh 2 trên cả Desktop và Mobile.
+
+---
+
+## Giai đoạn 5 — Cảnh 2: Chòm Trái Tim 14 Vì Sao Đối Xứng & Lời Kết 14/14
+**Mục tiêu:** Hoàn thiện tương tác chọn từng ngôi sao trong chòm **14 vì sao đối xứng gương (`1 + 6 + 1 + 6`)**, đếm tiến độ `0/14 → 14/14`, hộp thoại lời nhắn, **Lời kết đêm 14/3** và **“Xem lại”**.
+
+- [ ] **5.1** Hoàn thiện bố cục toán học chòm sao trong `src/engine/stars/`: đặt 1 sao hõm trên (`x = 0`), 1 sao đỉnh dưới (`x = 0`) và 6 cặp sao trái/phải đối xứng gương tuyệt đối `(±dx, y)`, chia 2 preset gọn riêng cho Desktop (chừa khoảng bên phải cho hộp thoại) và Mobile (chừa khoảng đáy cho hộp thoại).
+- [ ] **5.2** Cài đặt trạng thái thị giác 14 vì sao & đường nối chòm sao: sao chưa mở sáng trắng ngọc + đường tơ bạc mờ; sao đã mở đổi ánh vàng champagne ấm + nối nét vàng sáng; mở đủ `14/14` kích hoạt hiệu ứng nối sáng trọn trái tim.
+- [ ] **5.3** Xây `src/features/star-constellation/`: chiếu tọa độ 2D từ engine sang 14 nút DOM truy cập được (`≥ 44 × 44px`, thứ tự `Tab` cố định `1 → 14`, nhãn rõ *“Chưa mở”* / *“Đã mở”*), thanh HUD trên cùng (**“Đã mở: X/14”**, hướng dẫn, nút **“Xem lại”**, nút **“Đọc lại lời kết”** sau 14/14).
+- [ ] **5.4** Xây `src/features/message-dialog/`: hộp thoại kính mờ tối hiển thị **“VÌ SAO SỐ X/14”**, tiêu đề và lời nhắn text thuần; hỗ trợ `focus trap`, `Escape`, nút **“Đóng”** và trả focus về đúng vì sao đã mở.
+- [ ] **5.5** Xây `src/features/finale-letter/`: hộp thoại **“Lời kết đêm 14/3”** tự động mở đúng 1 lần ngay khi đóng hộp thoại của vì sao thứ 14 vừa mở lần đầu; cho phép mở lại bất cứ lúc nào qua nút **“Đọc lại lời kết”**.
+- [ ] **5.6** Nối nút **“Xem lại”** (`resetStory`): hủy timeline, đóng mọi hộp thoại, đưa `windupCount = 0`, `openedStarIds = empty`, đóng nắp hộp nhạc, thu hồi 14 vì sao và đưa camera về đầu `scene1Ready` (không hiện lại lớp kính Home) + viết integration test trọn luồng.
+
+**Điều kiện hoàn thành (DoD):** Mở đúng 1–1 cả 14 sao, mở lại sao cũ không tăng bộ đếm, đủ `14/14` tự mở Lời kết đúng 1 lần, “Xem lại” reset sạch không nhân đôi tài nguyên.
+
+---
+
+## Giai đoạn 6 — Kiểm thử toàn diện, Tối ưu Mobile & Đóng gói phát hành
+**Mục tiêu:** Đảm bảo chất lượng sản phẩm thực tế trên nhiều kích thước màn hình, thiết bị yếu và trình đọc màn hình trước khi phát hành.
+
+- [ ] **6.1** Kiểm thử trực quan & tương tác trực tiếp trên trình duyệt cho đầy đủ các khung hình: `320`, `390`, `768`, `1440` CSS px, xoay ngang, zoom `200%` và `safe-area-inset`.
+- [ ] **6.2** Kiểm thử truy cập (A11y): điều hướng toàn bộ hành trình chỉ bằng bàn phím (`Tab`, `Shift+Tab`, `Enter`, `Space`, `Escape`), kiểm tra `aria-live`, focus ring và chế độ **“Giảm chuyển động”**.
+- [ ] **6.3** Kiểm thử độ ổn định: lặp liên tiếp 5–10 vòng **3 nhịp → mở sao → Xem lại**, thử ẩn/hiện tab giữa chừng, resize khi đang mở hộp thoại, giả lập tải lỗi GLB và bấm **“Thử lại”**.
+- [ ] **6.4** Tối ưu hiệu năng thực tế: đo frame time, draw calls, dung lượng tải; tinh chỉnh preset giảm hạt bụi sao/cánh hoa/DPR cho thiết bị yếu (vẫn giữ trọn 14 vì sao).
+- [ ] **6.5** Chạy trọn cổng chất lượng (`npm run check`, `npm run build`) và kiểm tra thư mục `dist/` sạch hoàn toàn (không lẫn `.qa/`, `art/`, `.blend`, script nội bộ).
+- [ ] **6.6** Ghi nhận kết quả kiểm thử thực tế, giới hạn còn lại (nếu có) và sẵn sàng deploy HTTPS.
+
+**Điều kiện hoàn thành (DoD):** Đạt toàn bộ tiêu chí tại [testing-strategy.md](file:///c:/Users/trant/Desktop/Source/Valentine-White/docs/testing-strategy.md) và [quality-checks.md](file:///c:/Users/trant/Desktop/Source/Valentine-White/docs/quality-checks.md).
