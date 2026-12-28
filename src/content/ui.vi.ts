@@ -3,7 +3,7 @@ export const UI_TEXT = {
   home: {
     eyebrow: 'Valentine Trắng — 14/3',
     title: 'Ba nhịp lên dây, mười bốn vì sao hồi đáp.',
-    subtitle: 'Mở chiếc hộp nhạc pha lê để gửi lại những điều dịu dàng nhất sau ngày 14/2.',
+    subtitle: 'Chạm nhẹ để mở lớp kính pha lê, đánh thức hộp nhạc đêm 14/3.',
     loading: 'Đang chuẩn bị hộp nhạc…',
     loadError: 'Chưa thể tải khung cảnh. Vui lòng thử lại.',
     cta: 'Mở hộp nhạc 14/3',

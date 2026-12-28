@@ -39,15 +39,15 @@ export function transitionStoryState(state: StoryState, event: StoryEvent): Stor
       return { ...state, phase: 'homeLoading' };
     }
 
-    case 'OPEN_DOORS': {
+    case 'REVEAL_CRYSTAL': {
       if (state.phase !== 'homeReady') {
         return state;
       }
-      return { ...state, phase: 'openingDoors' };
+      return { ...state, phase: 'revealingCrystal' };
     }
 
-    case 'DOORS_OPENED': {
-      if (state.phase !== 'openingDoors') {
+    case 'CRYSTAL_REVEALED': {
+      if (state.phase !== 'revealingCrystal') {
         return state;
       }
       return { ...state, phase: 'scene1Ready' };
@@ -147,7 +147,7 @@ export function transitionStoryState(state: StoryState, event: StoryEvent): Stor
         state.phase === 'homeLoading' ||
         state.phase === 'homeError' ||
         state.phase === 'homeReady' ||
-        state.phase === 'openingDoors'
+        state.phase === 'revealingCrystal'
       ) {
         return state;
       }

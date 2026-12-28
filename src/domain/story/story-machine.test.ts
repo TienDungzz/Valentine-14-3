@@ -5,8 +5,8 @@ import { createInitialStoryState, transitionStoryState } from './index';
 function reachScene2Ready() {
   let state = createInitialStoryState();
   state = transitionStoryState(state, { type: 'ASSETS_LOADED' });
-  state = transitionStoryState(state, { type: 'OPEN_DOORS' });
-  state = transitionStoryState(state, { type: 'DOORS_OPENED' });
+  state = transitionStoryState(state, { type: 'REVEAL_CRYSTAL' });
+  state = transitionStoryState(state, { type: 'CRYSTAL_REVEALED' });
 
   for (let step = 1; step <= 3; step += 1) {
     state = transitionStoryState(state, { type: 'START_WINDUP' });
@@ -18,12 +18,12 @@ function reachScene2Ready() {
 }
 
 describe('story state machine (Valentine White 14/3)', () => {
-  it('handles home loading, error retry, and door opening without duplicate triggers', () => {
+  it('handles home loading, error retry, and crystal veil reveal without duplicate triggers', () => {
     let state = createInitialStoryState();
     expect(state.phase).toBe('homeLoading');
 
-    // Cannot open doors while loading
-    expect(transitionStoryState(state, { type: 'OPEN_DOORS' })).toBe(state);
+    // Cannot reveal crystal veil while loading
+    expect(transitionStoryState(state, { type: 'REVEAL_CRYSTAL' })).toBe(state);
 
     // Load failure -> retry -> loaded
     state = transitionStoryState(state, { type: 'ASSETS_FAILED' });
@@ -33,12 +33,12 @@ describe('story state machine (Valentine White 14/3)', () => {
     state = transitionStoryState(state, { type: 'ASSETS_LOADED' });
     expect(state.phase).toBe('homeReady');
 
-    // Open doors once; repeated OPEN_DOORS is ignored
-    state = transitionStoryState(state, { type: 'OPEN_DOORS' });
-    expect(state.phase).toBe('openingDoors');
-    expect(transitionStoryState(state, { type: 'OPEN_DOORS' })).toBe(state);
+    // Reveal crystal once; repeated REVEAL_CRYSTAL is ignored
+    state = transitionStoryState(state, { type: 'REVEAL_CRYSTAL' });
+    expect(state.phase).toBe('revealingCrystal');
+    expect(transitionStoryState(state, { type: 'REVEAL_CRYSTAL' })).toBe(state);
 
-    state = transitionStoryState(state, { type: 'DOORS_OPENED' });
+    state = transitionStoryState(state, { type: 'CRYSTAL_REVEALED' });
     expect(state.phase).toBe('scene1Ready');
     expect(state.windupCount).toBe(0);
   });
@@ -46,8 +46,8 @@ describe('story state machine (Valentine White 14/3)', () => {
   it('requires exactly 3 windup steps before transitioning to scene 2', () => {
     let state = createInitialStoryState();
     state = transitionStoryState(state, { type: 'ASSETS_LOADED' });
-    state = transitionStoryState(state, { type: 'OPEN_DOORS' });
-    state = transitionStoryState(state, { type: 'DOORS_OPENED' });
+    state = transitionStoryState(state, { type: 'REVEAL_CRYSTAL' });
+    state = transitionStoryState(state, { type: 'CRYSTAL_REVEALED' });
 
     // Step 1
     state = transitionStoryState(state, { type: 'START_WINDUP' });
@@ -131,7 +131,7 @@ describe('story state machine (Valentine White 14/3)', () => {
     expect(state.activeDialog).toEqual({ kind: 'finale' });
   });
 
-  it('resets cleanly back to scene1Ready without reopening home doors', () => {
+  it('resets cleanly back to scene1Ready without showing the home crystal veil again', () => {
     let state = reachScene2Ready();
     state = transitionStoryState(state, { type: 'OPEN_STAR', starId: 'star-01' });
 

@@ -4,7 +4,7 @@ export type StoryPhase =
   | 'homeLoading'
   | 'homeError'
   | 'homeReady'
-  | 'openingDoors'
+  | 'revealingCrystal'
   | 'scene1Ready'
   | 'winding'
   | 'transitioning'
@@ -29,8 +29,8 @@ export type StoryEvent =
   | { readonly type: 'ASSETS_LOADED' }
   | { readonly type: 'ASSETS_FAILED' }
   | { readonly type: 'RETRY_LOAD' }
-  | { readonly type: 'OPEN_DOORS' }
-  | { readonly type: 'DOORS_OPENED' }
+  | { readonly type: 'REVEAL_CRYSTAL' }
+  | { readonly type: 'CRYSTAL_REVEALED' }
   | { readonly type: 'START_WINDUP' }
   | { readonly type: 'WINDUP_STEP_COMPLETED' }
   | { readonly type: 'TRANSITION_COMPLETED' }

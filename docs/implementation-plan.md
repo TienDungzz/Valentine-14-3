@@ -12,7 +12,7 @@ Phạm vi theo [yêu cầu sản phẩm](product-requirements.md), hình ảnh t
 - [x] **1.3** Cấu hình rào chắn chất lượng tự động: ESLint 9 (`jsx-a11y` + khóa chiều phụ thuộc tầng), Stylelint BEM, Prettier, Vitest + Testing Library.
 - [x] **1.4** Cài đặt `src/domain/messages/`, `src/domain/story/`, `src/content/*.vi.ts`, `src/shared/styles/`, `src/shared/config/` và vượt qua 10/10 unit test.
 - [x] **1.5** Tạo bộ 12 ảnh Multi-view 4 góc (`art/references/`), QA và tối ưu 3 model `.glb` từ Meshy (`125.2 MB → 4.05 MB`) vào `public/models/music-box/` + cập nhật `public/assets-manifest.json`.
-- [ ] **1.6** Đồng bộ tên trạng thái mở đầu trong `src/domain/story/` (`openingDoors → revealingCrystal`), `src/content/ui.vi.ts` (câu dẫn Kính pha lê mờ), `src/shared/config/story-config.ts` và cập nhật unit test tương ứng.
+- [x] **1.6** Đồng bộ tên trạng thái mở đầu trong `src/domain/story/` (`openingDoors → revealingCrystal`), `src/content/ui.vi.ts` (câu dẫn Kính pha lê mờ), `src/shared/config/story-config.ts` và cập nhật unit test tương ứng.
 
 **Điều kiện hoàn thành (DoD):** `npm run check` và `npm run build` xanh 100%, 3 file `.glb` hợp lệ trong `public/models/music-box/`.
 
