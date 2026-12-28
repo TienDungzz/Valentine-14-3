@@ -21,12 +21,12 @@ Phạm vi theo [yêu cầu sản phẩm](product-requirements.md), hình ảnh t
 ## Giai đoạn 2 — Không gian 3D Đêm Xuân & Lắp ghép Hộp Nhạc Pha Lê
 **Mục tiêu:** Dựng nền engine Three.js tách biệt hoàn toàn khỏi React, nạp và lắp khớp 3 model `.glb` thật cùng nắp pha lê Three.js và chữ `14 · 03` sắc nét.
 
-- [ ] **2.1** Xây `src/engine/runtime/`: vòng lặp `requestAnimationFrame` duy nhất, giới hạn `deltaSeconds ≤ 0.05s`, tạm dừng khi tab ẩn (`visibilitychange`), resize theo DPR có trần và `dispose()` sạch GPU.
-- [ ] **2.2** Xây `src/engine/assets/`: `GLTFLoader` đọc từ `public/assets-manifest.json`, validate manifest/URL, cache tài nguyên dùng chung và xử lý lỗi tải rõ ràng.
-- [ ] **2.3** Xây `src/engine/music-box/`: nạp `musicbox-base.glb`, `crystal-rose.glb`, `windup-key.glb`, tự đo `Box3` để chuẩn hóa tỷ lệ/vị trí khớp từng milimet (đế hoa nằm gọn trong lòng hộp, chìa khóa cắm chuẩn trục `X` bên hông phải).
-- [ ] **2.4** Dựng **nắp pha lê vát cạnh có bản lề** (`MeshPhysicalMaterial` trong suốt + viền kim loại vàng champagne + khóa cài nhỏ) đo khít 100% miệng hộp `musicbox-base.glb`, kèm texture chữ **`14 · 03`** sắc nét dán lên tấm plaque mặt trước.
-- [ ] **2.5** Xây `src/engine/effects/`: bầu trời đêm xuân xanh thẫm (`#080D1C`), **mặt bàn gỗ tối phản chiếu ánh đèn vàng champagne ấm** (`ENV_CrystalTable`), hệ hạt bụi ánh sao pha lê (`Points`) và cánh hoa trắng mùa xuân (`InstancedMesh`, không có tuyết).
-- [ ] **2.6** Xây `src/engine/camera/`: góc nhìn Cảnh 1 responsive riêng cho Desktop và Mobile (đảm bảo toàn bộ hộp nhạc + chìa khóa hiển thị cân đối, không bị nút dưới che).
+- [x] **2.1** Xây `src/engine/runtime/`: vòng lặp `requestAnimationFrame` duy nhất, giới hạn `deltaSeconds ≤ 0.05s`, tạm dừng khi tab ẩn (`visibilitychange`), resize theo DPR có trần và `dispose()` sạch GPU.
+- [x] **2.2** Xây `src/engine/assets/`: `GLTFLoader` đọc từ `public/assets-manifest.json`, validate manifest/URL, cache tài nguyên dùng chung và xử lý lỗi tải rõ ràng.
+- [x] **2.3** Xây `src/engine/music-box/`: nạp `musicbox-base.glb`, `crystal-rose.glb`, `windup-key.glb`, tự đo `Box3` để chuẩn hóa tỷ lệ/vị trí khớp từng milimet (đế hoa nằm gọn trong lòng hộp, chìa khóa cắm chuẩn trục `X` bên hông phải).
+- [x] **2.4** Dựng **nắp pha lê vát cạnh có bản lề** (`MeshPhysicalMaterial` trong suốt + viền kim loại vàng champagne + khóa cài nhỏ) đo khít 100% miệng hộp `musicbox-base.glb`, kèm texture chữ **`14 · 03`** sắc nét dán lên tấm plaque mặt trước.
+- [x] **2.5** Xây `src/engine/effects/`: bầu trời đêm xuân xanh thẫm (`#080D1C`), **mặt bàn gỗ tối phản chiếu ánh đèn vàng champagne ấm** (`ENV_CrystalTable`), hệ hạt bụi ánh sao pha lê (`Points`) và cánh hoa trắng mùa xuân (`InstancedMesh`, không có tuyết).
+- [x] **2.6** Xây `src/engine/camera/`: góc nhìn Cảnh 1 responsive riêng cho Desktop và Mobile (đảm bảo toàn bộ hộp nhạc + chìa khóa hiển thị cân đối, không bị nút dưới che).
 
 **Điều kiện hoàn thành (DoD):** Mở trình duyệt thấy chiếc Hộp Nhạc Pha Lê thật trên bàn gỗ tối vương cánh hoa trắng khớp sát Mockup 2; không lỗi console, không vỡ material hay lệch pivot.
 

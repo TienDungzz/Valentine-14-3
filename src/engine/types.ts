@@ -7,8 +7,11 @@ export interface ProjectedStarPoint {
   readonly visible: boolean;
 }
 
+export type MusicBoxLidPreviewPose = 'closed' | 'half' | 'open';
+
 export interface StoryEngineAdapter {
   preloadScene1(): Promise<void>;
+  setLidPreviewPose(pose: MusicBoxLidPreviewPose): void;
   playWindupStep(step: WindupStep, reducedMotion: boolean): Promise<void>;
   transitionToConstellation(reducedMotion: boolean): Promise<void>;
   syncOpenedStars(openedStarIds: ReadonlySet<StarId>, finaleUnlocked: boolean): void;

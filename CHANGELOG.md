@@ -1,26 +1,34 @@
 # Changelog
 
-Mọi thay đổi đáng chú ý của dự án **Valentine Trắng 14/3 — Hộp Nhạc Pha Lê** được ghi nhận tại đây theo chuẩn [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/).
+Nhật ký các thay đổi đã thực hiện của dự án **Valentine Trắng 14/3 — Hộp Nhạc Pha Lê**, sắp xếp theo ngày với **ngày mới nhất ở trên cùng**.
 
-## [Unreleased]
+## 2026-12-28
 
-### Planned
+### Giai đoạn 2 — Không gian 3D Đêm Xuân & Lắp ghép Hộp Nhạc Pha Lê (`feat/phase-2-scene1-musicbox`)
 
-- **Giai đoạn 2:** Engine Three.js (`runtime/`, `assets/`, `music-box/`, `effects/`, `camera/`) lắp ghép 3 file `.glb` thật, nắp pha lê bản lề, plaque `14 · 03` và bàn đêm xuân.
-- **Giai đoạn 3:** Màn hình Home **Kính pha lê mờ (`14 · 03`)** và điều phối `app/model`.
-- **Giai đoạn 4:** Hoạt cảnh 3 nhịp lên dây thả `4 + 5 + 5 = 14` vì sao và chuyển camera liền mạch.
-- **Giai đoạn 5:** Chòm trái tim 14 vì sao đối xứng gương (`1 + 6 + 1 + 6`), `MessageDialog`, `FinaleLetter` và **“Xem lại”**.
-- **Giai đoạn 6:** Kiểm thử responsive/A11y/hiệu năng toàn diện và đóng gói phát hành.
+- Xây `src/engine/runtime/`: vòng lặp `RenderLoop` duy nhất (giới hạn `deltaSeconds ≤ 0.05s`, tự tạm dừng khi ẩn tab) và `WebGLRuntime` (ACES Filmic tone mapping, giới hạn DPR theo thiết bị, PMREM `RoomEnvironment`).
+- Xây `src/engine/assets/`: `parseAssetsManifest` (validate URL tương đối cùng origin, kèm unit test) và `MusicBoxAssetLoader` (`GLTFLoader` có cache và `dispose()`).
+- Xây `src/engine/music-box/`: nạp và căn chỉnh 3 file `.glb` thật (`musicbox-base`, `crystal-rose`, `windup-key`) bằng `Box3`, dựng **nắp pha lê bản lề trong suốt** (`MeshPhysicalMaterial`) khớp miệng hộp và texture khắc **`14 · 03`** dán tấm plaque trước.
+- Xây `src/engine/effects/`: mặt bàn gỗ tối phản chiếu ánh đèn ấm (`ENV_CrystalTable`), trời đêm xuân, bụi sao pha lê (`Points`) và cánh hoa trắng mùa xuân (`InstancedMesh`, không tuyết).
+- Xây `src/engine/camera/`: `CameraRig` responsive riêng cho Desktop/Mobile (kèm unit test) và parallax nhẹ.
+- Nối `src/engine/scenes/story-scene.ts` với màn xem trước Cảnh 1 trong `src/app/App.tsx` (kiểm tra trạng thái đóng nắp `0°`, mở hé `30°`, mở rộng `95°`).
 
-## [0.1.0] - 2026-12-28 — Giai đoạn 1: Nền tảng, Tài nguyên 3D & Domain lõi
+### Chốt Giai đoạn 1 & Quy chuẩn dự án (`main`)
 
-### Added
+- Bổ sung `AGENTS.md` và `CHANGELOG.md`.
+- Hoàn tất Task `1.6`: đồng bộ trạng thái mở đầu `openingDoors → revealingCrystal` trong `src/domain/story/`, cập nhật câu dẫn Kính pha lê mờ ở `src/content/ui.vi.ts` và `STORY_TIMINGS.crystalRevealSeconds`.
+- Push nhánh `feat/phase-1-foundation` và đồng bộ lên `origin/main`.
 
-- Bộ 15 tài liệu đặc tả đồng bộ trong `docs/` cho trải nghiệm **Valentine Trắng 14/3 — Hộp Nhạc Pha Lê Đêm Xuân** kèm kế hoạch chi tiết 6 giai đoạn (35 task) trong `docs/implementation-plan.md`.
-- Khung ứng dụng **Vite 8 + React + TypeScript 6 strict + Three.js + CSS BEM** với tách biệt `tsconfig.app.json` và `tsconfig.node.json`.
-- Hệ thống rào chắn chất lượng tự động: ESLint 9 (`jsx-a11y` + khóa ranh giới tầng kiến trúc), Stylelint BEM, Prettier và Vitest + Testing Library.
-- Logic thuần `src/domain/messages/` (validation & tra cứu 1–1 cho `star-01..star-14`) và `src/domain/story/` (state machine đầy đủ cho `homeLoading → homeReady → revealingCrystal → scene1Ready → winding (1..3) → transitioning → scene2Ready`, chống đếm trùng, mở khóa Lời kết 14/14 và Reset) cùng 10 unit test.
-- Bộ nội dung tiếng Việt `src/content/messages.vi.ts` (3 câu dẫn, 14 lời nhắn, 1 lời kết) và `src/content/ui.vi.ts`.
-- Bộ 12 ảnh tham chiếu Multi-view 4 góc trong `art/references/` (`musicbox-base`, `crystal-rose`, `windup-key`).
-- Script tối ưu GLB `scripts/assets/optimize-glb.ps1` và 3 model runtime tối ưu (`125.2 MB → 4.05 MB`) tại `public/models/music-box/` kèm `public/assets-manifest.json`.
-- Thêm `AGENTS.md` và `CHANGELOG.md`.
+## 2026-12-27
+
+- Tạo bộ 12 ảnh tham chiếu Multi-view 4 góc trực giao trong `art/references/` (`musicbox-base`, `crystal-rose`, `windup-key`).
+- QA 3 model `.glb` từ Meshy Desktop, viết `scripts/assets/optimize-glb.ps1` nén texture chuẩn glTF 2.0 (`125.2 MB → 4.05 MB`) vào `public/models/music-box/` và khai báo `public/assets-manifest.json`.
+- Lập kế hoạch chi tiết 6 giai đoạn (35 task có checkbox) trong `docs/implementation-plan.md`.
+- Rẽ nhánh `feat/phase-1-foundation` và tạo 3 commit tách bạch cho tài liệu, nền tảng code và tài nguyên 3D.
+
+## 2026-12-26
+
+- Chốt ý tưởng **Valentine Trắng 14/3 — Hộp Nhạc Pha Lê Đêm Xuân: 3 Nhịp Lên Dây, 14 Vì Sao Trắng**, đổi màn Home sang **Kính pha lê mờ (`14 · 03`)**, bỏ hoàn toàn tuyết/băng mùa đông và thiết kế 2 cánh cửa cũ; cập nhật đồng bộ 15 tài liệu trong `docs/`.
+- Khởi tạo khung dự án **Vite 8 + React 19 + TypeScript 6 strict + Three.js + CSS BEM** (`tsconfig.app.json`, `tsconfig.node.json`, `vite.config.ts`).
+- Thiết lập rào chắn chất lượng tự động: ESLint 9 (`jsx-a11y` + khóa chiều phụ thuộc tầng kiến trúc), Stylelint BEM, Prettier và Vitest + Testing Library.
+- Cài đặt logic thuần `src/domain/messages/`, `src/domain/story/` và dữ liệu tiếng Việt `src/content/messages.vi.ts`, `src/content/ui.vi.ts` kèm bộ unit test đầu tiên.

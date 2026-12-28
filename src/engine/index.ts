@@ -1,1 +1,2 @@
-export type { ProjectedStarPoint, StoryEngineAdapter } from './types';
+export { createStoryEngine } from './scenes';
+export type { MusicBoxLidPreviewPose, ProjectedStarPoint, StoryEngineAdapter } from './types';
