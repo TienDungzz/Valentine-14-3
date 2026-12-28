@@ -38,13 +38,15 @@ Tài liệu hướng dẫn làm việc nhanh cho mọi AI agent và lập trình
 - Bản runtime đạt QA đặt tại `public/models/music-box/` (`musicbox-base.glb`, `crystal-rose.glb`, `windup-key.glb`) và khai báo trong `public/assets-manifest.json`.
 - Nắp pha lê bản lề, chữ `14 · 03` trên tấm plaque, mặt bàn gỗ tối (`ENV_CrystalTable`), cánh hoa trắng mùa xuân và bụi sao pha lê dựng trực tiếp bằng Three.js.
 
-## 5. Lệnh kiểm tra bắt buộc trước khi kết thúc tác vụ
+## 5. Lệnh kiểm tra & cập nhật bắt buộc trước khi kết thúc tác vụ
 
 ```bash
 npm run check   # typecheck + lint + lint:css + format:check + test
 npm run build   # Vite production build
 npm run dev     # Chạy local dev server
 ```
+
+- Khi hoàn thành thay đổi hoặc giai đoạn mới, cập nhật [CHANGELOG.md](CHANGELOG.md) theo ngày (`## YYYY-MM-DD`), luôn đặt **ngày mới nhất ở trên cùng**.
 
 ## 6. Tài liệu chuẩn cần đọc khi cần chi tiết
 

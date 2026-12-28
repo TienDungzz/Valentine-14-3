@@ -1,43 +1,85 @@
-.app-shell {
+.app-stage {
+  position: relative;
+  width: 100%;
   min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  padding: max(var(--space-6), env(safe-area-inset-top))
-    max(var(--space-4), env(safe-area-inset-right)) max(var(--space-6), env(safe-area-inset-bottom))
-    max(var(--space-4), env(safe-area-inset-left));
-  background: radial-gradient(
-    circle at 50% 35%,
-    var(--color-bg-night-elevated),
-    var(--color-bg-night) 72%
-  );
+  overflow: hidden;
+  background-color: var(--color-bg-night);
+}
+
+.app-stage__canvas {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-scene);
+}
+
+.app-stage__header {
+  position: fixed;
+  top: max(var(--space-4), env(safe-area-inset-top));
+  left: max(var(--space-6), env(safe-area-inset-left));
+  z-index: var(--z-controls);
+  pointer-events: none;
+}
+
+.app-stage__brand {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  letter-spacing: 0.16em;
+  color: var(--color-crystal-silver);
+}
+
+.app-stage__status {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background: radial-gradient(circle at 50% 45%, rgb(16 24 48 / 78%), rgb(8 13 28 / 92%));
   text-align: center;
 }
 
-.app-shell__card {
-  max-width: 34rem;
-  padding: var(--space-8) var(--space-6);
-  border: 1px solid var(--color-surface-border);
-  border-radius: var(--radius-md);
-  background-color: var(--color-surface-glass);
-  backdrop-filter: blur(12px);
-}
-
-.app-shell__eyebrow {
-  color: var(--color-champagne-gold);
-  font-size: 0.875rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.app-shell__title {
-  margin-top: var(--space-3);
-  font-family: var(--font-display);
-  font-size: clamp(1.5rem, 4vw, 2.25rem);
-  font-weight: 500;
+.app-stage__status-text {
   color: var(--color-pearl-white);
+  font-size: 1rem;
 }
 
-.app-shell__subtitle {
-  margin-top: var(--space-4);
-  color: var(--color-text-muted);
+.app-stage__preview-bar {
+  position: fixed;
+  right: 0;
+  bottom: max(var(--space-6), env(safe-area-inset-bottom));
+  left: 0;
+  z-index: var(--z-controls);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
+}
+
+.app-stage__button {
+  min-height: var(--touch-target-min);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-surface-border);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface-glass);
+  color: var(--color-pearl-white);
+  font-size: 0.875rem;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition:
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
+}
+
+.app-stage__button:hover {
+  border-color: var(--color-champagne-gold);
+}
+
+.app-stage__button--active {
+  border-color: var(--color-champagne-gold);
+  background-color: rgb(244 216 152 / 22%);
+  color: var(--color-champagne-gold);
 }
