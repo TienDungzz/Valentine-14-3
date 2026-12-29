@@ -35,12 +35,12 @@ Phạm vi theo [yêu cầu sản phẩm](product-requirements.md), hình ảnh t
 ## Giai đoạn 3 — Màn hình Home "Kính Pha Lê Mờ (`14 · 03`)" & Điều phối App
 **Mục tiêu:** Hoàn thiện lớp giao diện mở đầu **Kính pha lê mờ** tải ngầm Cảnh 1 và nối sạch `domain/story` ↔ `engine` thông qua `app/model`.
 
-- [ ] **3.1** Xây `src/shared/lib/`: tiện ích `prefers-reduced-motion` (hỗ trợ cả hệ thống lẫn nút bật/tắt thủ công) và `focus-trap` tái sử dụng cho hộp thoại.
-- [ ] **3.2** Xây `src/shared/ui/`: các thành phần cơ bản (nút pill phát sáng chuẩn vùng chạm ≥ `44 × 44px`, badge kính mờ, dialog nền tảng).
-- [ ] **3.3** Xây `src/app/model/`: Story controller kết nối `domain/story` state machine với `StoryEngineAdapter`, quản lý `sessionToken` hủy callback đến muộn và chặn kích hoạt trùng.
-- [ ] **3.4** Xây `src/features/home-entry/`: lớp **Kính pha lê mờ (`14 · 03`)** với 4 góc kính cắt cạnh CSS/SVG, huy hiệu `14 · 03`, tiêu đề/CTA giữa, logo góc trên trái, nút **“Giảm chuyển động”** góc dưới phải, trạng thái tải thật & báo lỗi kèm **“Thử lại”**.
-- [ ] **3.5** Cài đặt hiệu ứng mở kính (vầng sáng ấm lan tỏa làm tan lớp kính pha lê + camera tiến nhẹ vào Cảnh 1; hỗ trợ đường hoàn tất trực tiếp khi bật giảm chuyển động), khóa tương tác/`inert` cảnh dưới khi kính chưa mở và chuyển focus chuẩn sang nút **“Lên dây cót (1/3)”**.
-- [ ] **3.6** Viết unit/integration test cho `home-entry` (tải lỗi/thử lại, nhấn nhanh không chạy trùng, reduced motion, không lộ scene khi kính đang phủ).
+- [x] **3.1** Xây `src/shared/lib/`: tiện ích `prefers-reduced-motion` (hỗ trợ cả hệ thống lẫn nút bật/tắt thủ công) và `focus-trap` tái sử dụng cho hộp thoại.
+- [x] **3.2** Xây `src/shared/ui/`: các thành phần cơ bản (nút pill phát sáng chuẩn vùng chạm ≥ `44 × 44px`, badge kính mờ, dialog nền tảng).
+- [x] **3.3** Xây `src/app/model/`: Story controller kết nối `domain/story` state machine với `StoryEngineAdapter`, quản lý `sessionToken` hủy callback đến muộn và chặn kích hoạt trùng.
+- [x] **3.4** Xây `src/features/home-entry/`: lớp **Kính pha lê mờ (`14 · 03`)** với 4 góc kính cắt cạnh CSS/SVG, huy hiệu `14 · 03`, tiêu đề/CTA giữa, logo góc trên trái, nút **“Giảm chuyển động”** góc dưới phải, trạng thái tải thật & báo lỗi kèm **“Thử lại”**.
+- [x] **3.5** Cài đặt hiệu ứng mở kính (vầng sáng ấm lan tỏa làm tan lớp kính pha lê + camera tiến nhẹ vào Cảnh 1; hỗ trợ đường hoàn tất trực tiếp khi bật giảm chuyển động), khóa tương tác/`inert` cảnh dưới khi kính chưa mở và chuyển focus chuẩn sang nút **“Lên dây cót (1/3)”**.
+- [x] **3.6** Viết unit/integration test cho `home-entry` (tải lỗi/thử lại, nhấn nhanh không chạy trùng, reduced motion, không lộ scene khi kính đang phủ).
 
 **Điều kiện hoàn thành (DoD):** Luồng `homeLoading → homeReady → revealingCrystal → scene1Ready` hoạt động mượt trên Desktop & Mobile, qua sạch `npm run check`.
 

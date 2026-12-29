@@ -17,9 +17,9 @@
   --color-focus-ring: #f4d898;
   --color-error: #ffb4c2;
 
-  /* Typography */
-  --font-display: 'Georgia', 'Times New Roman', serif;
-  --font-body: system-ui, -apple-system, 'Segoe UI', 'Roboto', sans-serif;
+  /* Typography (full Vietnamese diacritic support) */
+  --font-display: 'Cormorant Garamond', 'Times New Roman', serif;
+  --font-body: 'Be Vietnam Pro', 'Segoe UI', 'Roboto', sans-serif;
 
   /* Spacing & sizing */
   --space-1: 0.25rem;

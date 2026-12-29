@@ -1,8 +1,4 @@
-export const REQUIRED_MUSIC_BOX_ASSET_IDS = [
-  'musicbox-base',
-  'crystal-rose',
-  'windup-key',
-] as const;
+export const REQUIRED_MUSIC_BOX_ASSET_IDS = ['musicbox-split'] as const;
 
 export type MusicBoxAssetId = (typeof REQUIRED_MUSIC_BOX_ASSET_IDS)[number];
 

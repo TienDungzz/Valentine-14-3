@@ -1,0 +1,102 @@
+.crystal-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+  padding: var(--space-2) var(--space-6);
+  border: 1px solid var(--color-surface-border);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  line-height: 1.25;
+  cursor: pointer;
+  transition:
+    transform var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease,
+    opacity var(--duration-fast) ease;
+}
+
+.crystal-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.56;
+}
+
+.crystal-button--primary {
+  border-color: rgb(255 245 218 / 85%);
+  background: linear-gradient(135deg, #fbf7ee 0%, #f1e3c4 52%, #e5cfa2 100%);
+  color: #1f1710;
+  box-shadow:
+    0 0 24px rgb(244 216 152 / 36%),
+    0 6px 20px rgb(6 10 22 / 48%);
+}
+
+.crystal-button--primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    0 0 32px rgb(244 216 152 / 54%),
+    0 8px 24px rgb(6 10 22 / 55%);
+}
+
+.crystal-button--windup {
+  min-width: 12.25rem;
+  padding: 0.72rem 2rem;
+  border: 1.5px solid rgb(244 216 152 / 78%);
+  background: linear-gradient(180deg, rgb(34 30 36 / 78%) 0%, rgb(16 18 28 / 88%) 100%);
+  color: #fdf7eb;
+  backdrop-filter: blur(12px);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 246 220 / 20%),
+    inset 0 1px 12px rgb(244 216 152 / 14%),
+    0 0 24px rgb(244 216 152 / 32%),
+    0 8px 22px rgb(4 6 14 / 62%);
+}
+
+.crystal-button--windup:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgb(255 236 186 / 95%);
+  background: linear-gradient(180deg, rgb(46 40 46 / 84%) 0%, rgb(22 24 38 / 92%) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 248 228 / 32%),
+    inset 0 1px 14px rgb(244 216 152 / 24%),
+    0 0 34px rgb(244 216 152 / 50%),
+    0 10px 26px rgb(4 6 14 / 70%);
+}
+
+.crystal-button--ghost {
+  background-color: var(--color-surface-glass);
+  color: var(--color-pearl-white);
+  backdrop-filter: blur(10px);
+}
+
+.crystal-button--ghost:hover:not(:disabled) {
+  border-color: var(--color-champagne-gold);
+  background-color: rgb(22 32 60 / 88%);
+}
+
+.crystal-button--compact {
+  padding: var(--space-2) var(--space-4);
+  font-size: 0.8125rem;
+}
+
+.crystal-button--active {
+  border-color: var(--color-champagne-gold);
+  background-color: rgb(244 216 152 / 20%);
+  color: var(--color-champagne-gold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crystal-button {
+    transition: none;
+  }
+
+  .crystal-button--primary:hover:not(:disabled),
+  .crystal-button--windup:hover:not(:disabled) {
+    transform: none;
+  }
+}

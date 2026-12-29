@@ -1,11 +1,56 @@
 import * as THREE from 'three';
 import type { LoadedMusicBoxAssets } from '../assets';
-import { createCrystalLid, type CrystalLidController } from './crystal-lid';
-import { createPlaqueTexture } from './plaque-texture';
+import {
+  createDiamondCrystalWalls,
+  type DiamondCrystalWallsController,
+} from './diamond-crystal-walls';
+import { createPlaqueTextures } from './plaque-texture';
 
-const TARGET_BASE_WIDTH = 1.8;
-const TARGET_ROSE_HEIGHT = 0.88;
-const TARGET_KEY_LENGTH = 0.62;
+// Native open angle & world coordinates measured from Crystal_Rose_Music_Box_Texture.glb
+const NATIVE_LID_OPEN_RAD = (81.8 * Math.PI) / 180;
+const MAX_LID_OPEN_RAD = (95 * Math.PI) / 180;
+const LID_FIT_SCALE_X = 0.986;
+const LID_FIT_SCALE_Y = 1.148;
+const ROSE_CLOSED_Y = 0.62;
+const ROSE_OPEN_Y = 0.9734;
+
+const PLAQUE_WORLD_CENTER = new THREE.Vector3(0.01, 0.594, 0.674);
+const PLAQUE_HEX_WIDTH = 0.56;
+const PLAQUE_HEX_HEIGHT = 0.205;
+const PLAQUE_HEX_TIP_INSET = 0.072;
+const PLAQUE_BORDER_THICKNESS = 0.013;
+
+function createHexPlaqueShape(width: number, height: number, tipInset: number): THREE.Shape {
+  const hw = width * 0.5;
+  const hh = height * 0.5;
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw, 0);
+  shape.lineTo(-hw + tipInset, hh);
+  shape.lineTo(hw - tipInset, hh);
+  shape.lineTo(hw, 0);
+  shape.lineTo(hw - tipInset, -hh);
+  shape.lineTo(-hw + tipInset, -hh);
+  shape.closePath();
+  return shape;
+}
+
+function createNormalizedHexFaceGeometry(
+  width: number,
+  height: number,
+  tipInset: number,
+): THREE.BufferGeometry {
+  const geo = new THREE.ShapeGeometry(createHexPlaqueShape(width, height, tipInset));
+  const pos = geo.attributes['position'];
+  if (pos) {
+    const uvs = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i += 1) {
+      uvs[i * 2] = pos.getX(i) / width + 0.5;
+      uvs[i * 2 + 1] = pos.getY(i) / height + 0.5;
+    }
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  }
+  return geo;
+}
 
 export interface MusicBoxAssembly {
   readonly root: THREE.Group;
@@ -19,52 +64,85 @@ export interface MusicBoxAssembly {
   dispose(): void;
 }
 
-function normalizeModel(
-  model: THREE.Group,
-  targetSize: number,
-  axis: 'x' | 'y' | 'z',
-  originMode: 'bottom' | 'center',
-): THREE.Vector3 {
-  const initialBox = new THREE.Box3().setFromObject(model);
-  const initialSize = initialBox.getSize(new THREE.Vector3());
-  const sourceSpan = Math.max(initialSize[axis], 0.0001);
-  const scaleFactor = targetSize / sourceSpan;
+// Unified Champagne-Silver ("vàng bạc") metal color shared across Meshy rims, feet, key,
+// corner columns, sill decks, rounded lid frame, and the hexagonal 14 · 03 plaque bezel
+const CHAMPAGNE_SILVER_HEX = 0xc9c2b2;
 
-  model.scale.multiplyScalar(scaleFactor);
-  model.updateMatrixWorld(true);
+/**
+ * Remaps Meshy's aged bronze baseColor texture into luminous satin Champagne-Silver ("vàng bạc")
+ * while preserving 100% of the sculpted baroque scroll crevice shading and ambient occlusion.
+ */
+function createChampagneSilverAlbedoTexture(sourceMap: THREE.Texture): THREE.CanvasTexture | null {
+  const image = sourceMap.image as CanvasImageSource | undefined;
+  if (!image) {
+    return null;
+  }
 
-  const scaledBox = new THREE.Box3().setFromObject(model);
-  const center = scaledBox.getCenter(new THREE.Vector3());
-  const scaledSize = scaledBox.getSize(new THREE.Vector3());
+  const size = 1024;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    return null;
+  }
 
-  model.position.x -= center.x;
-  model.position.z -= center.z;
-  model.position.y -= originMode === 'bottom' ? scaledBox.min.y : center.y;
-  model.updateMatrixWorld(true);
+  try {
+    ctx.drawImage(image, 0, 0, size, size);
+    const imgData = ctx.getImageData(0, 0, size, size);
+    const data = imgData.data;
 
-  return scaledSize;
+    // Target Champagne-Silver ("vàng bạc") highlight tint RGB (222, 215, 198) -> midtone #c9c2b2
+    const targetR = 222;
+    const targetG = 215;
+    const targetB = 198;
+
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i] ?? 0;
+      const g = data[i + 1] ?? 0;
+      const b = data[i + 2] ?? 0;
+      // Extract pure luminance to remove muddy copper/brown bronze tint while preserving scroll AO
+      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      // Lift dark bronze midtones into bright satin champagne-silver while keeping deep crevices crisp
+      const lifted = Math.min(1, Math.pow(lum, 0.52) * 1.12);
+      data[i] = Math.round(lifted * targetR);
+      data[i + 1] = Math.round(lifted * targetG);
+      data[i + 2] = Math.round(lifted * targetB);
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+  } catch {
+    return null;
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.flipY = sourceMap.flipY;
+  tex.wrapS = sourceMap.wrapS;
+  tex.wrapT = sourceMap.wrapT;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
 }
 
-function enhanceMeshyMaterials(
-  model: THREE.Group,
-  options: { envMapIntensity: number; roughnessScale: number; castShadow: boolean },
-): void {
-  model.traverse((object) => {
-    if (!(object instanceof THREE.Mesh)) {
-      return;
-    }
-    object.castShadow = options.castShadow;
-    object.receiveShadow = true;
-
-    const materials = Array.isArray(object.material) ? object.material : [object.material];
-    for (const mat of materials) {
-      if (mat instanceof THREE.MeshStandardMaterial) {
-        mat.envMapIntensity = options.envMapIntensity;
-        mat.roughness = THREE.MathUtils.clamp(mat.roughness * options.roughnessScale, 0.12, 0.92);
-        mat.needsUpdate = true;
-      }
-    }
-  });
+function createPearlGlowHaloTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    grad.addColorStop(0, 'rgba(248, 251, 255, 0.72)');
+    grad.addColorStop(0.32, 'rgba(228, 238, 255, 0.3)');
+    grad.addColorStop(0.7, 'rgba(208, 224, 255, 0.08)');
+    grad.addColorStop(1, 'rgba(208, 224, 255, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 export function createMusicBoxAssembly(assets: LoadedMusicBoxAssets): MusicBoxAssembly {
@@ -74,128 +152,284 @@ export function createMusicBoxAssembly(assets: LoadedMusicBoxAssets): MusicBoxAs
   const ownedGeometries: THREE.BufferGeometry[] = [];
   const ownedMaterials: THREE.Material[] = [];
   const ownedTextures: THREE.Texture[] = [];
+  const roseEmissiveMaterials: THREE.MeshStandardMaterial[] = [];
 
-  // 1. Base box normalized so its 4 scrolled feet sit flush at y = 0
-  const baseGroup = assets.base;
-  baseGroup.name = 'musicbox_base';
-  const baseSize = normalizeModel(baseGroup, TARGET_BASE_WIDTH, 'x', 'bottom');
-  enhanceMeshyMaterials(baseGroup, {
-    envMapIntensity: 1.35,
-    roughnessScale: 0.85,
-    castShadow: true,
+  // 1. Mount pre-textured Meshy 4-joint GLB intact (baroque rims, 4 feet, corner columns,
+  //    front plaque bezel, inner pedestal, matched lid, sculpted rose & ornate key)
+  const splitScene = assets.splitScene;
+  splitScene.name = 'musicbox_textured_scene';
+
+  const lidNode = splitScene.getObjectByName('musicbox_lid') ?? null;
+  const roseNode = splitScene.getObjectByName('crystal_rose') ?? null;
+  const keyNode = splitScene.getObjectByName('windup_key') ?? null;
+
+  let unifiedScrollMetalMat: THREE.MeshStandardMaterial | null = null;
+
+  splitScene.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) {
+      return;
+    }
+
+    const isRoseMesh =
+      object === roseNode || (roseNode !== null && roseNode.getObjectById(object.id) !== undefined);
+
+    object.castShadow = true;
+    object.receiveShadow = true;
+
+    const sourceMat = Array.isArray(object.material) ? object.material[0] : object.material;
+    if (sourceMat instanceof THREE.MeshStandardMaterial) {
+      if (isRoseMesh) {
+        // Pure transparent blown-crystal glass (zero metallic silver look, real glass refraction
+        // & subtle Fresnel iridescence, gentle inner pearl glow without blowing out petal detail!)
+        const roseGlassMat = new THREE.MeshPhysicalMaterial({
+          name: 'crystal_rose_clear_glass',
+          color: new THREE.Color(0xe6f0fc),
+          normalMap: sourceMat.normalMap,
+          normalScale: new THREE.Vector2(0.85, 0.85),
+          metalness: 0.0,
+          roughness: 0.09,
+          transmission: 0.72,
+          ior: 1.54,
+          thickness: 0.42,
+          attenuationColor: new THREE.Color(0xc2d8f5),
+          attenuationDistance: 0.9,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.05,
+          iridescence: 0.32,
+          iridescenceIOR: 1.42,
+          reflectivity: 0.95,
+          envMapIntensity: 1.25,
+          transparent: true,
+          opacity: 0.86,
+          emissive: new THREE.Color(0x9ec0f2),
+          emissiveIntensity: 0.04,
+          side: THREE.DoubleSide,
+        });
+        object.material = roseGlassMat;
+        ownedMaterials.push(roseGlassMat);
+        roseEmissiveMaterials.push(roseGlassMat);
+      } else {
+        if (!unifiedScrollMetalMat) {
+          const metalMat = sourceMat.clone();
+          metalMat.name = 'unified_champagne_silver_scrolls';
+          const remappedTex = metalMat.map
+            ? createChampagneSilverAlbedoTexture(metalMat.map)
+            : null;
+          if (remappedTex) {
+            metalMat.map = remappedTex;
+            ownedTextures.push(remappedTex);
+            metalMat.color.setHex(0xffffff);
+          } else {
+            metalMat.color.setHex(CHAMPAGNE_SILVER_HEX);
+          }
+          metalMat.metalness = 0.92;
+          metalMat.roughness = 0.78;
+          metalMat.envMapIntensity = 1.44;
+          metalMat.needsUpdate = true;
+          unifiedScrollMetalMat = metalMat;
+          ownedMaterials.push(metalMat);
+        }
+        object.material = unifiedScrollMetalMat;
+      }
+    }
   });
-  root.add(baseGroup);
+  root.add(splitScene);
 
-  // 2. Engraved "14 · 03" metallic plaque mounted flush on front face of the base
-  const plaqueTexture = createPlaqueTexture();
-  ownedTextures.push(plaqueTexture);
+  // Measure normalized base bounding box
+  const baseNode = splitScene.getObjectByName('musicbox_base') ?? splitScene;
+  baseNode.updateMatrixWorld(true);
+  const baseSize = new THREE.Box3().setFromObject(baseNode).getSize(new THREE.Vector3());
 
-  const plaqueWidth = baseSize.x * 0.255;
-  const plaqueHeight = baseSize.y * 0.285;
-  const plaqueGeo = new THREE.BoxGeometry(plaqueWidth, plaqueHeight, 0.014);
-  ownedGeometries.push(plaqueGeo);
+  // 2. Mount unified 3D pointed-diamond crystal walls (4 base sides + 4 turned corner columns)
+  //    AND attach the matched 3D pointed-diamond crystal lid dome + Meshy's ornate lid rim onto one rigid hinge pivot!
+  const diamondWalls: DiamondCrystalWallsController = createDiamondCrystalWalls();
+  root.add(diamondWalls.baseGroup);
 
-  const plaqueSideMat = new THREE.MeshStandardMaterial({
-    color: 0xc2ae84,
-    metalness: 0.86,
+  const lidPivotGroup = new THREE.Group();
+  lidPivotGroup.name = 'musicbox_lid_hinge_pivot';
+  if (lidNode) {
+    lidPivotGroup.position.copy(lidNode.position);
+    lidNode.position.set(0, 0, 0);
+    lidNode.scale.set(LID_FIT_SCALE_X, LID_FIT_SCALE_Y, 1);
+    lidNode.rotation.x = NATIVE_LID_OPEN_RAD;
+    lidPivotGroup.add(lidNode);
+  } else {
+    lidPivotGroup.position.set(0, 0.9612, -0.7398);
+  }
+  lidPivotGroup.add(diamondWalls.lidDomeGroup);
+  root.add(lidPivotGroup);
+
+  // 3. Sleek low-profile hexagonal "14 · 03" plaque with slim Champagne-Silver border & luminous
+  //    backlit pearl-champagne numerals (using a dedicated emissiveMap for true soft glow)
+  const plaqueTextures = createPlaqueTextures();
+  ownedTextures.push(plaqueTextures.map, plaqueTextures.emissiveMap);
+
+  const plaqueBezelMat = new THREE.MeshStandardMaterial({
+    color: CHAMPAGNE_SILVER_HEX,
+    metalness: 0.78,
     roughness: 0.3,
+    envMapIntensity: 1.44,
   });
-  const plaqueFrontMat = new THREE.MeshStandardMaterial({
-    map: plaqueTexture,
-    metalness: 0.72,
-    roughness: 0.32,
-    envMapIntensity: 1.2,
+  const plaqueMat = new THREE.MeshStandardMaterial({
+    map: plaqueTextures.map,
+    emissive: new THREE.Color(0xfff1cc),
+    emissiveMap: plaqueTextures.emissiveMap,
+    emissiveIntensity: 0.92,
+    metalness: 0.52,
+    roughness: 0.38,
+    envMapIntensity: 0.9,
   });
-  ownedMaterials.push(plaqueSideMat, plaqueFrontMat);
+  ownedMaterials.push(plaqueBezelMat, plaqueMat);
 
-  const plaqueMesh = new THREE.Mesh(plaqueGeo, [
-    plaqueSideMat,
-    plaqueSideMat,
-    plaqueSideMat,
-    plaqueSideMat,
-    plaqueFrontMat,
-    plaqueSideMat,
-  ]);
+  const outerHexShape = createHexPlaqueShape(
+    PLAQUE_HEX_WIDTH + PLAQUE_BORDER_THICKNESS * 2,
+    PLAQUE_HEX_HEIGHT + PLAQUE_BORDER_THICKNESS * 2,
+    PLAQUE_HEX_TIP_INSET + PLAQUE_BORDER_THICKNESS * 0.65,
+  );
+  const plaqueBezelGeo = new THREE.ExtrudeGeometry(outerHexShape, {
+    depth: 0.022,
+    bevelEnabled: true,
+    bevelThickness: 0.004,
+    bevelSize: 0.004,
+    bevelSegments: 2,
+  });
+  const plaqueFaceGeo = createNormalizedHexFaceGeometry(
+    PLAQUE_HEX_WIDTH,
+    PLAQUE_HEX_HEIGHT,
+    PLAQUE_HEX_TIP_INSET,
+  );
+  ownedGeometries.push(plaqueBezelGeo, plaqueFaceGeo);
+
+  const plaqueBezel = new THREE.Mesh(plaqueBezelGeo, plaqueBezelMat);
+  plaqueBezel.name = 'musicbox_plaque_hex_bezel';
+  plaqueBezel.position.set(
+    PLAQUE_WORLD_CENTER.x,
+    PLAQUE_WORLD_CENTER.y,
+    PLAQUE_WORLD_CENTER.z - 0.024,
+  );
+  plaqueBezel.castShadow = true;
+  plaqueBezel.receiveShadow = true;
+
+  const plaqueMesh = new THREE.Mesh(plaqueFaceGeo, plaqueMat);
   plaqueMesh.name = 'musicbox_plaque_14_03';
-  plaqueMesh.position.set(0, baseSize.y * 0.56, baseSize.z * 0.5 + 0.002);
-  root.add(plaqueMesh);
+  plaqueMesh.position.set(
+    PLAQUE_WORLD_CENTER.x,
+    PLAQUE_WORLD_CENTER.y,
+    PLAQUE_WORLD_CENTER.z + 0.003,
+  );
+  root.add(plaqueBezel, plaqueMesh);
 
-  // 3. Crystal rose centerpiece inside hollow base floor, dead-centered on rosePivot
-  const rosePivot = new THREE.Group();
-  rosePivot.name = 'centerpiece_pivot';
-  const roseGroup = assets.rose;
-  roseGroup.name = 'crystal_rose';
-  normalizeModel(roseGroup, TARGET_ROSE_HEIGHT, 'y', 'bottom');
-  enhanceMeshyMaterials(roseGroup, {
-    envMapIntensity: 1.55,
-    roughnessScale: 0.72,
-    castShadow: true,
+  // 4. Delicate inner pearl-crystal rose gleam (soft jewel glow without blowing out petals or pedestal)
+  const haloTexture = createPearlGlowHaloTexture();
+  ownedTextures.push(haloTexture);
+  const haloMat = new THREE.SpriteMaterial({
+    map: haloTexture,
+    color: 0xeaf2ff,
+    transparent: true,
+    opacity: 0.11,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
   });
-  rosePivot.add(roseGroup);
-  rosePivot.position.set(0, baseSize.y * 0.26, 0);
-  root.add(rosePivot);
+  ownedMaterials.push(haloMat);
 
-  // 4. Wind-up key aligned on right side wall so rotation.x spins cleanly on axis
-  const keyPivot = new THREE.Group();
-  keyPivot.name = 'windup_key_pivot';
-  const keyGroup = assets.key;
-  keyGroup.name = 'windup_key';
-  const keySize = normalizeModel(keyGroup, TARGET_KEY_LENGTH, 'x', 'center');
-  enhanceMeshyMaterials(keyGroup, {
-    envMapIntensity: 1.4,
-    roughnessScale: 0.8,
-    castShadow: true,
-  });
-  keyPivot.add(keyGroup);
-  keyPivot.position.set(baseSize.x * 0.5 + keySize.x * 0.32, baseSize.y * 0.52, 0);
-  root.add(keyPivot);
+  const roseHalo = new THREE.Sprite(haloMat);
+  roseHalo.name = 'crystal_rose_halo';
+  roseHalo.scale.set(0.46, 0.46, 1);
 
-  // 5. Beveled translucent crystal hinged lid sized dynamically to match the base mouth
-  const lid: CrystalLidController = createCrystalLid({
-    width: baseSize.x * 0.96,
-    depth: baseSize.z * 0.94,
-    height: baseSize.y * 0.44,
-  });
-  lid.pivot.position.set(0, baseSize.y - 0.02, -baseSize.z * 0.47);
-  root.add(lid.pivot);
+  const roseCoreLight = new THREE.PointLight(0xeef5ff, 0.8, 6.2, 1.75);
+  roseCoreLight.name = 'crystal_rose_core_light';
+  roseCoreLight.castShadow = true;
+  roseCoreLight.shadow.mapSize.set(512, 512);
+  roseCoreLight.shadow.bias = -0.0015;
 
-  // 6. Warm champagne interior glow light illuminating the rose & reflecting on the wood table
-  const innerGlowLight = new THREE.PointLight(0xffdfa3, 0.35, 5.2, 1.7);
-  innerGlowLight.position.set(0, baseSize.y * 0.82, 0.05);
-  root.add(innerGlowLight);
+  if (roseNode) {
+    roseHalo.position.set(0, 0.34, 0.0);
+    roseCoreLight.position.set(0.02, 0.42, 0.1);
+    roseNode.add(roseHalo);
+    roseNode.add(roseCoreLight);
+  } else {
+    roseHalo.position.set(0, ROSE_OPEN_Y + 0.34, 0.0);
+    roseCoreLight.position.set(0.02, ROSE_OPEN_Y + 0.42, 0.1);
+    root.add(roseHalo);
+    root.add(roseCoreLight);
+  }
+
+  // Soft broad champagne-gold underglow centered symmetrically on the round walnut pedestal
+  const tableGlowLight = new THREE.PointLight(0xf5dcab, 0.65, 6.2, 1.45);
+  tableGlowLight.position.set(0.01, 0.44, 0.0);
+  root.add(tableGlowLight);
 
   let roseSpinSpeed = 0;
+
+  const applyLidAndRoseElevation = (radians: number): void => {
+    const clampedRad = Math.max(0, radians);
+    const openFactor = THREE.MathUtils.clamp(clampedRad / MAX_LID_OPEN_RAD, 0, 1);
+
+    // Rigid hinge pivot swings BOTH Meshy's sculpted baroque scroll rim AND the 3D diamond crystal lid dome together!
+    lidPivotGroup.rotation.x = -clampedRad;
+
+    if (roseNode) {
+      const smoothRise = openFactor * openFactor * (3 - 2 * openFactor);
+      roseNode.position.y = THREE.MathUtils.lerp(ROSE_CLOSED_Y, ROSE_OPEN_Y, smoothRise);
+    }
+  };
+
+  const applyRoseRadiance = (level: number): void => {
+    const clamped = THREE.MathUtils.clamp(level, 0.4, 2.8);
+    const t = (clamped - 0.4) / 2.4;
+
+    roseCoreLight.intensity = THREE.MathUtils.lerp(0.55, 1.25, t);
+    tableGlowLight.intensity = THREE.MathUtils.lerp(0.45, 1.05, t);
+    haloMat.opacity = THREE.MathUtils.lerp(0.07, 0.16, t);
+    haloMat.needsUpdate = true;
+
+    const emissiveLevel = THREE.MathUtils.lerp(0.03, 0.09, t);
+    for (const mat of roseEmissiveMaterials) {
+      mat.emissiveIntensity = emissiveLevel;
+    }
+
+    plaqueMat.emissiveIntensity = THREE.MathUtils.lerp(0.84, 1.24, t);
+    diamondWalls.setBacklightGlow(clamped);
+  };
+
+  applyLidAndRoseElevation(0);
+  applyRoseRadiance(0.9);
 
   return {
     root,
     baseSize,
     setLidAngle(radians: number): void {
-      lid.setOpenAngle(radians);
+      applyLidAndRoseElevation(radians);
     },
     setKeyAngle(radians: number): void {
-      keyPivot.rotation.x = radians;
+      if (keyNode) {
+        keyNode.rotation.x = radians;
+      }
     },
     setInnerGlow(intensity: number): void {
-      innerGlowLight.intensity = Math.max(0, intensity);
+      applyRoseRadiance(intensity);
     },
     setRoseSpinSpeed(radiansPerSecond: number): void {
       roseSpinSpeed = radiansPerSecond;
     },
     update(deltaSeconds: number): void {
-      if (roseSpinSpeed !== 0) {
-        rosePivot.rotation.y =
-          (rosePivot.rotation.y + roseSpinSpeed * deltaSeconds) % (Math.PI * 2);
+      if (roseSpinSpeed !== 0 && roseNode) {
+        roseNode.rotation.y = (roseNode.rotation.y + roseSpinSpeed * deltaSeconds) % (Math.PI * 2);
       }
     },
     reset(): void {
-      lid.setOpenAngle(0);
-      keyPivot.rotation.x = 0;
-      rosePivot.rotation.y = 0;
+      applyLidAndRoseElevation(0);
+      if (keyNode) {
+        keyNode.rotation.x = 0;
+      }
+      if (roseNode) {
+        roseNode.rotation.y = 0;
+      }
       roseSpinSpeed = 0;
-      innerGlowLight.intensity = 0.35;
+      applyRoseRadiance(0.9);
     },
     dispose(): void {
-      lid.dispose();
+      diamondWalls.dispose();
       for (const geo of ownedGeometries) {
         geo.dispose();
       }

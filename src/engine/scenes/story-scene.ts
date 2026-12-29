@@ -16,9 +16,9 @@ import type { MusicBoxLidPreviewPose, StoryEngineAdapter } from '../types';
 const DEG_TO_RAD = Math.PI / 180;
 
 const STEP_TARGET_ANGLES: Record<WindupStep, { lidRad: number; glow: number; spin: number }> = {
-  1: { lidRad: 30 * DEG_TO_RAD, glow: 1.05, spin: 0.25 },
-  2: { lidRad: 95 * DEG_TO_RAD, glow: 1.75, spin: 0.65 },
-  3: { lidRad: 95 * DEG_TO_RAD, glow: 2.35, spin: 0.95 },
+  1: { lidRad: 30 * DEG_TO_RAD, glow: 1.45, spin: 0.25 },
+  2: { lidRad: 95 * DEG_TO_RAD, glow: 2.1, spin: 0.65 },
+  3: { lidRad: 95 * DEG_TO_RAD, glow: 2.7, spin: 0.95 },
 };
 
 interface ActiveAnimation {
@@ -41,7 +41,7 @@ export function createStoryEngine(container: HTMLElement): StoryEngineAdapter {
   let activeAnim: ActiveAnimation | null = null;
   let currentLidAngle = 0;
   let currentKeyAngle = 0;
-  let currentGlow = 0.35;
+  let currentGlow = 1.0;
   let disposed = false;
 
   const runtime = new WebGLRuntime(container, (viewport) => {
@@ -49,8 +49,8 @@ export function createStoryEngine(container: HTMLElement): StoryEngineAdapter {
   });
 
   const initialViewport = runtime.getViewportSize();
-  cameraRig = new CameraRig(initialViewport);
-  cameraRig.setPreset('scene1', true);
+  cameraRig = new CameraRig(initialViewport, runtime.renderer.domElement);
+  cameraRig.setPreset('home', true);
 
   table = createCrystalTable();
   runtime.scene.add(table.group);
@@ -118,6 +118,13 @@ export function createStoryEngine(container: HTMLElement): StoryEngineAdapter {
       runtime.scene.add(musicBox.root);
     },
 
+    enterScene1(reducedMotion: boolean): void {
+      if (!cameraRig || disposed) {
+        return;
+      }
+      cameraRig.setPreset('scene1', reducedMotion);
+    },
+
     setLidPreviewPose(pose: MusicBoxLidPreviewPose): void {
       if (!musicBox) {
         return;
@@ -125,19 +132,19 @@ export function createStoryEngine(container: HTMLElement): StoryEngineAdapter {
       cancelActiveAnimation();
       if (pose === 'closed') {
         currentLidAngle = 0;
-        currentGlow = 0.35;
+        currentGlow = 0.9;
         musicBox.setLidAngle(0);
-        musicBox.setInnerGlow(0.35);
+        musicBox.setInnerGlow(0.9);
         musicBox.setRoseSpinSpeed(0);
       } else if (pose === 'half') {
         currentLidAngle = 30 * DEG_TO_RAD;
-        currentGlow = 1.1;
+        currentGlow = 1.45;
         musicBox.setLidAngle(currentLidAngle);
         musicBox.setInnerGlow(currentGlow);
         musicBox.setRoseSpinSpeed(0.3);
       } else {
         currentLidAngle = 95 * DEG_TO_RAD;
-        currentGlow = 1.85;
+        currentGlow = 2.2;
         musicBox.setLidAngle(currentLidAngle);
         musicBox.setInnerGlow(currentGlow);
         musicBox.setRoseSpinSpeed(0.7);
@@ -201,7 +208,7 @@ export function createStoryEngine(container: HTMLElement): StoryEngineAdapter {
       cancelActiveAnimation();
       currentLidAngle = 0;
       currentKeyAngle = 0;
-      currentGlow = 0.35;
+      currentGlow = 0.9;
       musicBox?.reset();
       cameraRig?.setPreset('scene1', false);
     },
@@ -232,6 +239,8 @@ export function createStoryEngine(container: HTMLElement): StoryEngineAdapter {
         atmosphere.dispose();
         atmosphere = null;
       }
+      cameraRig?.dispose();
+      cameraRig = null;
       assetLoader.dispose();
       runtime.dispose();
     },

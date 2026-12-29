@@ -27,10 +27,29 @@ function createSoftGlowSpriteTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d');
   if (ctx) {
     const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    grad.addColorStop(0, 'rgba(255, 252, 240, 1)');
-    grad.addColorStop(0.32, 'rgba(244, 224, 180, 0.72)');
-    grad.addColorStop(0.7, 'rgba(205, 220, 255, 0.2)');
-    grad.addColorStop(1, 'rgba(205, 220, 255, 0)');
+    grad.addColorStop(0, 'rgba(255, 250, 232, 1)');
+    grad.addColorStop(0.28, 'rgba(244, 218, 165, 0.72)');
+    grad.addColorStop(0.65, 'rgba(205, 222, 255, 0.18)');
+    grad.addColorStop(1, 'rgba(205, 222, 255, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createPetalColorTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, size, 0, 0);
+    grad.addColorStop(0, '#e8c4cf');
+    grad.addColorStop(0.38, '#f8eaf0');
+    grad.addColorStop(1, '#fffafc');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
   }
@@ -40,20 +59,21 @@ function createSoftGlowSpriteTexture(): THREE.CanvasTexture {
 }
 
 function createSpringPetalGeometry(): THREE.BufferGeometry {
-  // Delicate teardrop spring flower petal with gentle cup curvature
+  // Slender organic rose/spring petal silhouette (not a round circle!)
   const shape = new THREE.Shape();
   shape.moveTo(0, -0.055);
-  shape.bezierCurveTo(0.055, -0.035, 0.062, 0.035, 0, 0.068);
-  shape.bezierCurveTo(-0.062, 0.035, -0.055, -0.035, 0, -0.055);
+  shape.bezierCurveTo(0.032, -0.04, 0.044, 0.015, 0.016, 0.058);
+  shape.quadraticCurveTo(0, 0.068, -0.016, 0.058);
+  shape.bezierCurveTo(-0.044, 0.015, -0.032, -0.04, 0, -0.055);
 
-  const geo = new THREE.ShapeGeometry(shape, 8);
+  const geo = new THREE.ShapeGeometry(shape, 10);
   const pos = geo.attributes['position'];
   if (pos) {
     for (let i = 0; i < pos.count; i += 1) {
       const x = pos.getX(i);
       const y = pos.getY(i);
-      // Subtle organic cup curve along Z
-      const cup = (x * x * 4.5 + y * y * 1.4) * 0.45;
+      // Graceful curved cup along petal length & width
+      const cup = x * x * 5.2 - y * y * 1.1;
       pos.setZ(i, cup);
     }
     pos.needsUpdate = true;
@@ -70,41 +90,51 @@ export function createSpringAtmosphere(isCompact: boolean): SpringAtmosphereCont
   const materials: THREE.Material[] = [];
   const textures: THREE.Texture[] = [];
 
-  // 1. Romantic spring-night lighting rig
-  const hemiLight = new THREE.HemisphereLight(0x9ab4e8, 0x201816, 0.72);
+  // 1. Clean astronomical spring-night moonlight lighting (pure PBR lighting, zero volumetric cone)
+  const hemiLight = new THREE.HemisphereLight(0x465d88, 0x261b12, 0.52);
   group.add(hemiLight);
 
-  const keyLight = new THREE.DirectionalLight(0xeaf1ff, 1.35);
-  keyLight.position.set(-2.6, 5.2, 3.8);
-  keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(1024, 1024);
-  keyLight.shadow.camera.near = 0.5;
-  keyLight.shadow.camera.far = 14;
-  keyLight.shadow.camera.left = -3.2;
-  keyLight.shadow.camera.right = 3.2;
-  keyLight.shadow.camera.top = 3.2;
-  keyLight.shadow.camera.bottom = -3.2;
-  keyLight.shadow.bias = -0.0005;
-  group.add(keyLight);
+  // Soft overhead moonlight casting natural shadows onto the round walnut pedestal
+  const moonTopSpot = new THREE.SpotLight(0xf0f2ff, 2.35, 12.5, 0.54, 0.95, 1.35);
+  moonTopSpot.position.set(0.01, 3.8, 0.0);
+  moonTopSpot.target.position.set(0.01, 0.0, 0.0);
+  moonTopSpot.castShadow = true;
+  moonTopSpot.shadow.mapSize.set(1024, 1024);
+  moonTopSpot.shadow.camera.near = 0.8;
+  moonTopSpot.shadow.camera.far = 9.5;
+  moonTopSpot.shadow.bias = -0.0005;
+  group.add(moonTopSpot);
+  group.add(moonTopSpot.target);
 
-  // Warm champagne rim light grazing the crystal facets and gold key
-  const warmRimLight = new THREE.DirectionalLight(0xffdfb0, 0.95);
-  warmRimLight.position.set(3.4, 2.4, -2.2);
+  // Subtle cool moonlight rim from upper-left & warm champagne rim from upper-right
+  const moonRimLight = new THREE.DirectionalLight(0xcce0ff, 0.92);
+  moonRimLight.position.set(-3.8, 3.8, 2.2);
+  group.add(moonRimLight);
+
+  const warmRimLight = new THREE.DirectionalLight(0xffe8c6, 0.88);
+  warmRimLight.position.set(3.8, 2.4, 2.0);
   group.add(warmRimLight);
 
-  // Soft front fill so the "14 · 03" engraved plaque stays crisp
-  const frontFill = new THREE.DirectionalLight(0xd9e4ff, 0.52);
-  frontFill.position.set(0.4, 1.6, 4.4);
-  group.add(frontFill);
+  // Gentle front fill so the crystal facets & plaque remain legible without harsh glare hotspots
+  const goldFillLight = new THREE.DirectionalLight(0xf6f0e4, 0.56);
+  goldFillLight.position.set(0.6, 1.8, 4.4);
+  group.add(goldFillLight);
 
-  // 2. Distant spring-night sky stars & sparkling crystal stardust motes
+  // 2. 360-degree celestial sphere of twinkling spring-night stars & warm crystal stardust motes
   const glowTexture = createSoftGlowSpriteTexture();
   textures.push(glowTexture);
 
-  const skyStarCount = isCompact ? 110 : 180;
+  const skyStarCount = isCompact ? 220 : 380;
   const skyPositions = new Float32Array(skyStarCount * 3);
+  const skyColors = new Float32Array(skyStarCount * 3);
+  const starTintColors = [
+    new THREE.Color(0xffffff),
+    new THREE.Color(0xeaf2ff),
+    new THREE.Color(0xfff1d6),
+    new THREE.Color(0xd2e2ff),
+  ] as const;
+
   for (let i = 0; i < skyStarCount; i += 1) {
-    // Deterministic pseudo-random distribution behind and above the scene
     const s1 = Math.sin(i * 12.9898 + 1.23) * 43758.5453;
     const s2 = Math.sin(i * 78.233 + 4.56) * 24634.6345;
     const s3 = Math.sin(i * 39.425 + 7.89) * 19283.4712;
@@ -112,23 +142,36 @@ export function createSpringAtmosphere(isCompact: boolean): SpringAtmosphereCont
     const ry = s2 - Math.floor(s2);
     const rz = s3 - Math.floor(s3);
 
-    skyPositions[i * 3] = (rx - 0.5) * 20;
-    skyPositions[i * 3 + 1] = ry * 11 - 0.4;
-    skyPositions[i * 3 + 2] = -3.5 - rz * 9;
+    // Full 360-degree dome surrounding the music box so orbiting reveals stars in every direction
+    const theta = rx * Math.PI * 2;
+    const elevation = -0.14 + Math.pow(ry, 0.85) * (Math.PI * 0.52);
+    const radius = 12.5 + rz * 9.5;
+    const cosElev = Math.cos(elevation);
+
+    skyPositions[i * 3] = Math.cos(theta) * cosElev * radius;
+    skyPositions[i * 3 + 1] = Math.sin(elevation) * radius + 0.6;
+    skyPositions[i * 3 + 2] = Math.sin(theta) * cosElev * radius;
+
+    const tint = starTintColors[i % starTintColors.length]!;
+    const brightness = 0.45 + rz * 0.55;
+    skyColors[i * 3] = tint.r * brightness;
+    skyColors[i * 3 + 1] = tint.g * brightness;
+    skyColors[i * 3 + 2] = tint.b * brightness;
   }
 
   const skyGeo = new THREE.BufferGeometry();
   skyGeo.setAttribute('position', new THREE.BufferAttribute(skyPositions, 3));
+  skyGeo.setAttribute('color', new THREE.BufferAttribute(skyColors, 3));
   geometries.push(skyGeo);
 
   const skyMat = new THREE.PointsMaterial({
-    size: 0.11,
+    size: 0.14,
     map: glowTexture,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.82,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    color: 0xe6eeff,
+    vertexColors: true,
   });
   materials.push(skyMat);
 
@@ -136,8 +179,8 @@ export function createSpringAtmosphere(isCompact: boolean): SpringAtmosphereCont
   skyStars.name = 'spring_sky_stars';
   group.add(skyStars);
 
-  // Crystal stardust motes drifting gently near the music box
-  const dustCount = isCompact ? 34 : 56;
+  // Sparkling golden-pearl crystal stardust around the music box
+  const dustCount = isCompact ? 42 : 70;
   const dustPositions = new Float32Array(dustCount * 3);
   const dustBaseX = new Float32Array(dustCount);
   const dustBaseZ = new Float32Array(dustCount);
@@ -145,14 +188,14 @@ export function createSpringAtmosphere(isCompact: boolean): SpringAtmosphereCont
 
   for (let i = 0; i < dustCount; i += 1) {
     const a = (i / dustCount) * Math.PI * 2 + i * 0.7;
-    const radius = 0.65 + ((i * 19) % 100) / 38;
+    const radius = 0.55 + ((i * 19) % 100) / 36;
     const x = Math.cos(a) * radius;
-    const z = Math.sin(a) * radius * 0.7;
-    const y = ((i * 31) % 100) / 32;
+    const z = Math.sin(a) * radius * 0.68;
+    const y = ((i * 31) % 100) / 30;
 
     dustBaseX[i] = x;
     dustBaseZ[i] = z;
-    dustSpeed[i] = 0.08 + ((i * 13) % 10) * 0.012;
+    dustSpeed[i] = 0.075 + ((i * 13) % 10) * 0.011;
 
     dustPositions[i * 3] = x;
     dustPositions[i * 3 + 1] = y;
@@ -164,13 +207,13 @@ export function createSpringAtmosphere(isCompact: boolean): SpringAtmosphereCont
   geometries.push(dustGeo);
 
   const dustMat = new THREE.PointsMaterial({
-    size: 0.085,
+    size: 0.075,
     map: glowTexture,
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.85,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    color: 0xffe4b3,
+    color: 0xf0f4ff,
   });
   materials.push(dustMat);
 
@@ -178,33 +221,41 @@ export function createSpringAtmosphere(isCompact: boolean): SpringAtmosphereCont
   crystalDust.name = 'crystal_stardust';
   group.add(crystalDust);
 
-  // 3. White spring flower petals (resting on dark wood table + gently drifting in air)
+  // 3. Delicate slender white-blush spring flower petals (resting on dark wood + drifting softly)
   const petalGeo = createSpringPetalGeometry();
   geometries.push(petalGeo);
 
+  const petalTex = createPetalColorTexture();
+  textures.push(petalTex);
+
   const petalMat = new THREE.MeshStandardMaterial({
-    color: 0xfbf2f5,
-    emissive: 0x2d1f26,
-    emissiveIntensity: 0.25,
-    roughness: 0.45,
-    metalness: 0.05,
+    map: petalTex,
+    color: 0xf9ecf1,
+    emissive: 0x261a20,
+    emissiveIntensity: 0.16,
+    roughness: 0.42,
+    metalness: 0.04,
+    transparent: true,
+    opacity: 0.92,
     side: THREE.DoubleSide,
   });
   materials.push(petalMat);
 
+  // Resting petals arranged neatly on the flat circular walnut display deck (r in [1.22..1.46],
+  // outside the 4 box feet and comfortably inside the raised outer wooden lip at r = 1.62)
   const restingPetals: readonly [number, number, number, number][] = [
-    [-1.48, 0.56, 0.4, 1.05],
-    [-1.18, 0.88, 1.9, 0.92],
-    [-1.92, 0.22, 2.7, 1.1],
-    [1.36, 0.78, 0.8, 0.96],
-    [1.76, 0.34, 2.3, 1.08],
-    [1.12, -0.78, 1.3, 0.88],
-    [-1.08, -0.82, 2.9, 0.9],
-    [0.52, 0.98, 0.2, 0.85],
-    [-0.64, 0.94, 2.1, 0.88],
+    [-1.22, 0.58, 0.45, 0.92],
+    [-0.96, 0.96, 1.95, 0.82],
+    [-1.38, -0.18, 2.75, 0.88],
+    [1.22, 0.62, 0.85, 0.86],
+    [1.38, -0.32, 2.35, 0.88],
+    [0.94, -0.96, 1.35, 0.78],
+    [-0.96, -0.94, 2.85, 0.8],
+    [0.42, 1.24, 0.22, 0.78],
+    [-0.48, 1.2, 2.12, 0.8],
   ];
 
-  const driftingCount = isCompact ? 7 : 12;
+  const driftingCount = isCompact ? 5 : 9;
   const totalPetals = restingPetals.length + driftingCount;
   const petalMesh = new THREE.InstancedMesh(petalGeo, petalMat, totalPetals);
   petalMesh.name = 'spring_white_petals';
@@ -213,29 +264,27 @@ export function createSpringAtmosphere(isCompact: boolean): SpringAtmosphereCont
 
   const dummy = new THREE.Object3D();
 
-  // Place resting petals flat on the tabletop (y = 0.006)
   restingPetals.forEach(([x, z, rotY, scale], idx) => {
-    dummy.position.set(x, 0.008, z);
-    dummy.rotation.set(-Math.PI / 2 + 0.08, rotY, 0.06);
+    dummy.position.set(x, 0.01, z);
+    dummy.rotation.set(-Math.PI / 2 + 0.12, rotY, 0.08);
     dummy.scale.setScalar(scale);
     dummy.updateMatrix();
     petalMesh.setMatrixAt(idx, dummy.matrix);
   });
 
-  // Initialize drifting spring petals floating gently across the night breeze
   const driftingStates: DriftingPetalState[] = [];
   for (let i = 0; i < driftingCount; i += 1) {
-    const spread = (i / Math.max(1, driftingCount - 1) - 0.5) * 4.8;
+    const spread = (i / Math.max(1, driftingCount - 1) - 0.5) * 4.6;
     const state: DriftingPetalState = {
-      baseX: spread + Math.sin(i * 2.1) * 0.45,
-      baseY: 0.45 + ((i * 37) % 100) / 36,
-      baseZ: -1.1 + ((i * 23) % 100) / 48,
-      speedY: 0.055 + (i % 4) * 0.015,
-      swayAmp: 0.18 + (i % 3) * 0.08,
-      phase: i * 1.17,
-      rotSpeedX: 0.28 + (i % 3) * 0.12,
-      rotSpeedY: 0.35 + (i % 4) * 0.11,
-      scale: 0.85 + (i % 3) * 0.18,
+      baseX: spread + Math.sin(i * 2.1) * 0.4,
+      baseY: 0.65 + ((i * 37) % 100) / 38,
+      baseZ: -0.9 + ((i * 23) % 100) / 52,
+      speedY: 0.048 + (i % 4) * 0.012,
+      swayAmp: 0.16 + (i % 3) * 0.07,
+      phase: i * 1.24,
+      rotSpeedX: 0.24 + (i % 3) * 0.1,
+      rotSpeedY: 0.32 + (i % 4) * 0.09,
+      scale: 0.72 + (i % 3) * 0.14,
     };
     driftingStates.push(state);
 
@@ -260,11 +309,10 @@ export function createSpringAtmosphere(isCompact: boolean): SpringAtmosphereCont
         return;
       }
 
-      // Gently float crystal stardust upward
       const posAttr = dustGeo.attributes['position'];
       if (posAttr) {
         for (let i = 0; i < dustCount; i += 1) {
-          const speed = dustSpeed[i] ?? 0.1;
+          const speed = dustSpeed[i] ?? 0.09;
           const bx = dustBaseX[i] ?? 0;
           const bz = dustBaseZ[i] ?? 0;
           let y = posAttr.getY(i) + speed * deltaSeconds;
@@ -278,21 +326,20 @@ export function createSpringAtmosphere(isCompact: boolean): SpringAtmosphereCont
         posAttr.needsUpdate = true;
       }
 
-      // Drift spring petals softly in the night breeze
       for (let i = 0; i < driftingStates.length; i += 1) {
         const st = driftingStates[i];
         if (!st) {
           continue;
         }
-        const yCycle = ((((st.baseY - elapsedSeconds * st.speedY) % 3.1) + 3.1) % 3.1) + 0.25;
-        const x = st.baseX + Math.sin(elapsedSeconds * 0.55 + st.phase) * st.swayAmp;
-        const z = st.baseZ + Math.cos(elapsedSeconds * 0.42 + st.phase) * (st.swayAmp * 0.6);
+        const yCycle = ((((st.baseY - elapsedSeconds * st.speedY) % 3.1) + 3.1) % 3.1) + 0.3;
+        const x = st.baseX + Math.sin(elapsedSeconds * 0.52 + st.phase) * st.swayAmp;
+        const z = st.baseZ + Math.cos(elapsedSeconds * 0.4 + st.phase) * (st.swayAmp * 0.55);
 
         dummy.position.set(x, yCycle, z);
         dummy.rotation.set(
           st.phase + elapsedSeconds * st.rotSpeedX,
           st.phase * 0.7 + elapsedSeconds * st.rotSpeedY,
-          Math.sin(elapsedSeconds * 0.6 + st.phase) * 0.4,
+          Math.sin(elapsedSeconds * 0.55 + st.phase) * 0.35,
         );
         dummy.scale.setScalar(st.scale);
         dummy.updateMatrix();
