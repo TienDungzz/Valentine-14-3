@@ -3,6 +3,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { getPerformanceProfile, type PerformanceProfile } from './performance-tier';
 
 export interface ViewportSize {
   readonly width: number;
@@ -165,6 +166,7 @@ function disposeEnvScene(envScene: THREE.Scene): void {
 export class WebGLRuntime {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene: THREE.Scene;
+  readonly performanceProfile: PerformanceProfile;
   private readonly container: HTMLElement;
   private readonly pmremGenerator: THREE.PMREMGenerator;
   private readonly envRenderTarget: THREE.WebGLRenderTarget;
@@ -174,10 +176,14 @@ export class WebGLRuntime {
   private composer: EffectComposer | null = null;
   private renderPass: RenderPass | null = null;
   private bloomPass: UnrealBloomPass | null = null;
+  private contextLost = false;
 
   constructor(container: HTMLElement, onResize: (size: ViewportSize) => void) {
     this.container = container;
     this.onResize = onResize;
+
+    const initialSize = this.getViewportSize();
+    this.performanceProfile = getPerformanceProfile(initialSize.isCompact);
 
     this.scene = new THREE.Scene();
     this.backgroundTexture = createStarryNightSkyTexture();
@@ -185,7 +191,7 @@ export class WebGLRuntime {
     this.scene.fog = new THREE.FogExp2(0x060a13, 0.015);
 
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: this.performanceProfile.tier !== 'low',
       alpha: false,
       powerPreference: 'high-performance',
     });
@@ -193,11 +199,13 @@ export class WebGLRuntime {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
+    this.renderer.domElement.addEventListener('webglcontextlost', this.handleContextLost);
+    this.renderer.domElement.addEventListener('webglcontextrestored', this.handleContextRestored);
     this.container.appendChild(this.renderer.domElement);
 
     // Custom midnight-sapphire PMREM reflections (rich blue night contrast + champagne glints)
@@ -233,12 +241,20 @@ export class WebGLRuntime {
   }
 
   render(camera: THREE.Camera): void {
+    if (this.contextLost) {
+      return;
+    }
+
     if (!this.composer) {
       const size = this.getViewportSize();
+      const bloomScale = this.performanceProfile.bloomScale;
       this.composer = new EffectComposer(this.renderer);
       this.renderPass = new RenderPass(this.scene, camera);
       this.bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(size.width, size.height),
+        new THREE.Vector2(
+          Math.max(1, Math.round(size.width * bloomScale)),
+          Math.max(1, Math.round(size.height * bloomScale)),
+        ),
         0.3,
         0.48,
         0.86,
@@ -262,6 +278,11 @@ export class WebGLRuntime {
     } else {
       window.removeEventListener('resize', this.handleWindowResize);
     }
+    this.renderer.domElement.removeEventListener('webglcontextlost', this.handleContextLost);
+    this.renderer.domElement.removeEventListener(
+      'webglcontextrestored',
+      this.handleContextRestored,
+    );
 
     this.bloomPass?.dispose();
     this.composer?.dispose();
@@ -281,14 +302,24 @@ export class WebGLRuntime {
     }
   }
 
+  private readonly handleContextLost = (event: Event): void => {
+    event.preventDefault();
+    this.contextLost = true;
+  };
+
+  private readonly handleContextRestored = (): void => {
+    this.contextLost = false;
+    this.updateSize();
+  };
+
   private readonly handleWindowResize = (): void => {
     this.updateSize();
   };
 
   private updateSize(): void {
     const size = this.getViewportSize();
-    const maxDpr = size.isCompact ? 1.75 : 2;
-    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    const profile = getPerformanceProfile(size.isCompact);
+    const dpr = Math.min(window.devicePixelRatio || 1, profile.maxDpr);
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(size.width, size.height, false);
     if (this.composer) {

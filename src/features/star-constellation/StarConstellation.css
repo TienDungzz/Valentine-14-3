@@ -180,3 +180,28 @@
     height: 2.875rem;
   }
 }
+
+@media (width <= 380px) {
+  .star-constellation__header {
+    gap: var(--space-1);
+  }
+
+  .star-constellation__progress {
+    padding: 0 0.65rem;
+    font-size: 0.8125rem;
+  }
+
+  .star-constellation__spacer {
+    min-width: 7.5rem;
+  }
+}
+
+@media (height <= 540px) {
+  .star-constellation__header {
+    top: max(var(--space-2), env(safe-area-inset-top));
+  }
+
+  .star-constellation__hint {
+    font-size: 0.8125rem;
+  }
+}

@@ -1,7 +1,11 @@
 .locale-audio-bar {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: radial-gradient(ellipse at center, rgb(6 11 24 / 68%) 0%, rgb(6 11 24 / 0%) 76%);
   pointer-events: auto;
 }
 
@@ -142,5 +146,15 @@
 
   .locale-audio-bar__lang {
     font-size: 0.875rem;
+  }
+}
+
+@media (width <= 380px) {
+  .locale-audio-bar {
+    gap: 0;
+  }
+
+  .locale-audio-bar__lang-group {
+    gap: 0;
   }
 }

@@ -93,7 +93,7 @@ export function createStoryEngine(container: HTMLElement): StoryEngineAdapter {
   table = createCrystalTable();
   runtime.scene.add(table.group);
 
-  atmosphere = createSpringAtmosphere(initialViewport.isCompact);
+  atmosphere = createSpringAtmosphere(runtime.performanceProfile);
   runtime.scene.add(atmosphere.group);
 
   stars = createStarAscentSystem(initialViewport.isCompact);

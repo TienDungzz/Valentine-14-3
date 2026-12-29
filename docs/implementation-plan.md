@@ -76,11 +76,11 @@ Phạm vi theo [yêu cầu sản phẩm](product-requirements.md), hình ảnh t
 ## Giai đoạn 6 — Kiểm thử toàn diện, Tối ưu Mobile & Đóng gói phát hành
 **Mục tiêu:** Đảm bảo chất lượng sản phẩm thực tế trên nhiều kích thước màn hình, thiết bị yếu và trình đọc màn hình trước khi phát hành.
 
-- [ ] **6.1** Kiểm thử trực quan & tương tác trực tiếp trên trình duyệt cho đầy đủ các khung hình: `320`, `390`, `768`, `1440` CSS px, xoay ngang, zoom `200%` và `safe-area-inset`.
-- [ ] **6.2** Kiểm thử truy cập (A11y): điều hướng toàn bộ hành trình chỉ bằng bàn phím (`Tab`, `Shift+Tab`, `Enter`, `Space`, `Escape`), kiểm tra `aria-live`, focus ring và chế độ **“Giảm chuyển động”**.
-- [ ] **6.3** Kiểm thử độ ổn định: lặp liên tiếp 5–10 vòng **3 nhịp → mở sao → Xem lại**, thử ẩn/hiện tab giữa chừng, resize khi đang mở hộp thoại, giả lập tải lỗi GLB và bấm **“Thử lại”**.
-- [ ] **6.4** Tối ưu hiệu năng thực tế: đo frame time, draw calls, dung lượng tải; tinh chỉnh preset giảm hạt bụi sao/cánh hoa/DPR cho thiết bị yếu (vẫn giữ trọn 14 vì sao).
-- [ ] **6.5** Chạy trọn cổng chất lượng (`npm run check`, `npm run build`) và kiểm tra thư mục `dist/` sạch hoàn toàn (không lẫn `.qa/`, `art/`, `.blend`, script nội bộ).
-- [ ] **6.6** Ghi nhận kết quả kiểm thử thực tế, giới hạn còn lại (nếu có) và sẵn sàng deploy HTTPS.
+- [x] **6.1** Kiểm thử trực quan & tương tác trực tiếp trên trình duyệt cho đầy đủ các khung hình: `320`, `390`, `768`, `1440` CSS px, xoay ngang, zoom `200%` và `safe-area-inset`.
+- [x] **6.2** Kiểm thử truy cập (A11y): điều hướng toàn bộ hành trình chỉ bằng bàn phím (`Tab`, `Shift+Tab`, `Enter`, `Space`, `Escape`), kiểm tra `aria-live`, focus ring và chế độ **“Giảm chuyển động”**.
+- [x] **6.3** Kiểm thử độ ổn định: lặp liên tiếp 5–10 vòng **3 nhịp → mở sao → Xem lại**, thử ẩn/hiện tab giữa chừng, resize khi đang mở hộp thoại, giả lập tải lỗi GLB và bấm **“Thử lại”**.
+- [x] **6.4** Tối ưu hiệu năng thực tế: đo frame time, draw calls, dung lượng tải; tinh chỉnh preset giảm hạt bụi sao/cánh hoa/DPR cho thiết bị yếu (vẫn giữ trọn 14 vì sao).
+- [x] **6.5** Chạy trọn cổng chất lượng (`npm run check`, `npm run build`) và kiểm tra thư mục `dist/` sạch hoàn toàn (không lẫn `.qa/`, `art/`, `.blend`, script nội bộ).
+- [x] **6.6** Ghi nhận kết quả kiểm thử thực tế, giới hạn còn lại (nếu có) và sẵn sàng deploy HTTPS.
 
 **Điều kiện hoàn thành (DoD):** Đạt toàn bộ tiêu chí tại [testing-strategy.md](file:///c:/Users/trant/Desktop/Source/Valentine-White/docs/testing-strategy.md) và [quality-checks.md](file:///c:/Users/trant/Desktop/Source/Valentine-White/docs/quality-checks.md).

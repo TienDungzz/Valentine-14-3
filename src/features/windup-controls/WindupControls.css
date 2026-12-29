@@ -98,3 +98,15 @@
   transition: opacity 120ms ease;
   transform: none;
 }
+
+@media (height <= 540px) {
+  .windup-controls {
+    bottom: max(var(--space-3), env(safe-area-inset-bottom));
+    gap: var(--space-2);
+  }
+
+  .windup-controls__caption {
+    min-height: 1.35rem;
+    font-size: 1.05rem;
+  }
+}

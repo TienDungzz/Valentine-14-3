@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { PerformanceProfile } from '../runtime';
 
 export interface SpringAtmosphereController {
   readonly group: THREE.Group;
@@ -83,7 +84,7 @@ function createSpringPetalGeometry(): THREE.BufferGeometry {
   return geo;
 }
 
-export function createSpringAtmosphere(isCompact: boolean): SpringAtmosphereController {
+export function createSpringAtmosphere(profile: PerformanceProfile): SpringAtmosphereController {
   const group = new THREE.Group();
   group.name = 'ENV_SpringAtmosphere';
 
@@ -100,7 +101,7 @@ export function createSpringAtmosphere(isCompact: boolean): SpringAtmosphereCont
   moonTopSpot.position.set(0.01, 3.8, 0.0);
   moonTopSpot.target.position.set(0.01, 0.0, 0.0);
   moonTopSpot.castShadow = true;
-  moonTopSpot.shadow.mapSize.set(1024, 1024);
+  moonTopSpot.shadow.mapSize.set(profile.shadowMapSize, profile.shadowMapSize);
   moonTopSpot.shadow.camera.near = 0.8;
   moonTopSpot.shadow.camera.far = 9.5;
   moonTopSpot.shadow.bias = -0.0005;
@@ -125,7 +126,7 @@ export function createSpringAtmosphere(isCompact: boolean): SpringAtmosphereCont
   const glowTexture = createSoftGlowSpriteTexture();
   textures.push(glowTexture);
 
-  const skyStarCount = isCompact ? 220 : 380;
+  const skyStarCount = profile.skyStarCount;
   const skyPositions = new Float32Array(skyStarCount * 3);
   const skyColors = new Float32Array(skyStarCount * 3);
   const starTintColors = [
@@ -181,7 +182,7 @@ export function createSpringAtmosphere(isCompact: boolean): SpringAtmosphereCont
   group.add(skyStars);
 
   // Sparkling golden-pearl crystal stardust around the music box
-  const dustCount = isCompact ? 42 : 70;
+  const dustCount = profile.crystalDustCount;
   const dustPositions = new Float32Array(dustCount * 3);
   const dustBaseX = new Float32Array(dustCount);
   const dustBaseZ = new Float32Array(dustCount);
@@ -256,7 +257,7 @@ export function createSpringAtmosphere(isCompact: boolean): SpringAtmosphereCont
     [-0.48, 1.2, 2.12, 0.8],
   ];
 
-  const driftingCount = isCompact ? 5 : 9;
+  const driftingCount = profile.driftingPetalCount;
   const totalPetals = restingPetals.length + driftingCount;
   const petalMesh = new THREE.InstancedMesh(petalGeo, petalMat, totalPetals);
   petalMesh.name = 'spring_white_petals';
