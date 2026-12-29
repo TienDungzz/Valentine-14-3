@@ -62,12 +62,12 @@ Phạm vi theo [yêu cầu sản phẩm](product-requirements.md), hình ảnh t
 ## Giai đoạn 5 — Cảnh 2: Chòm Trái Tim 14 Vì Sao Đối Xứng & Lời Kết 14/14
 **Mục tiêu:** Hoàn thiện tương tác chọn từng ngôi sao trong chòm **14 vì sao đối xứng gương (`1 + 6 + 1 + 6`)**, đếm tiến độ `0/14 → 14/14`, hộp thoại lời nhắn, **Lời kết đêm 14/3** và **“Xem lại”**.
 
-- [ ] **5.1** Hoàn thiện bố cục toán học chòm sao trong `src/engine/stars/`: đặt 1 sao hõm trên (`x = 0`), 1 sao đỉnh dưới (`x = 0`) và 6 cặp sao trái/phải đối xứng gương tuyệt đối `(±dx, y)`, chia 2 preset gọn riêng cho Desktop (chừa khoảng bên phải cho hộp thoại) và Mobile (chừa khoảng đáy cho hộp thoại).
-- [ ] **5.2** Cài đặt trạng thái thị giác 14 vì sao & đường nối chòm sao: sao chưa mở sáng trắng ngọc + đường tơ bạc mờ; sao đã mở đổi ánh vàng champagne ấm + nối nét vàng sáng; mở đủ `14/14` kích hoạt hiệu ứng nối sáng trọn trái tim.
-- [ ] **5.3** Xây `src/features/star-constellation/`: chiếu tọa độ 2D từ engine sang 14 nút DOM truy cập được (`≥ 44 × 44px`, thứ tự `Tab` cố định `1 → 14`, nhãn rõ *“Chưa mở”* / *“Đã mở”*), thanh HUD trên cùng (**“Đã mở: X/14”**, hướng dẫn, nút **“Xem lại”**, nút **“Đọc lại lời kết”** sau 14/14).
-- [ ] **5.4** Xây `src/features/message-dialog/`: hộp thoại kính mờ tối hiển thị **“VÌ SAO SỐ X/14”**, tiêu đề và lời nhắn text thuần; hỗ trợ `focus trap`, `Escape`, nút **“Đóng”** và trả focus về đúng vì sao đã mở.
-- [ ] **5.5** Xây `src/features/finale-letter/`: hộp thoại **“Lời kết đêm 14/3”** tự động mở đúng 1 lần ngay khi đóng hộp thoại của vì sao thứ 14 vừa mở lần đầu; cho phép mở lại bất cứ lúc nào qua nút **“Đọc lại lời kết”**.
-- [ ] **5.6** Nối nút **“Xem lại”** (`resetStory`): hủy timeline, đóng mọi hộp thoại, đưa `windupCount = 0`, `openedStarIds = empty`, đóng nắp hộp nhạc, thu hồi 14 vì sao và đưa camera về đầu `scene1Ready` (không hiện lại lớp kính Home) + viết integration test trọn luồng.
+- [x] **5.1** Hoàn thiện bố cục toán học chòm sao trong `src/engine/stars/`: đặt 1 sao hõm trên (`x = 0`), 1 sao đỉnh dưới (`x = 0`) và 6 cặp sao trái/phải đối xứng gương tuyệt đối `(±dx, y)`, chia 2 preset gọn riêng cho Desktop (chừa khoảng bên phải cho hộp thoại) và Mobile (chừa khoảng đáy cho hộp thoại).
+- [x] **5.2** Cài đặt trạng thái thị giác 14 vì sao & đường nối chòm sao: sao chưa mở sáng trắng ngọc + đường tơ bạc mờ; sao đã mở đổi ánh vàng champagne ấm + nối nét vàng sáng; mở đủ `14/14` kích hoạt hiệu ứng nối sáng trọn trái tim.
+- [x] **5.3** Xây `src/features/star-constellation/`: chiếu tọa độ 2D từ engine sang 14 nút DOM truy cập được (`≥ 44 × 44px`, thứ tự `Tab` cố định `1 → 14`, nhãn rõ *“Chưa mở”* / *“Đã mở”*), thanh HUD trên cùng (**“Đã mở: X/14”**, hướng dẫn, nút **“Xem lại”**, nút **“Đọc lại lời kết”** sau 14/14).
+- [x] **5.4** Xây `src/features/message-dialog/`: hộp thoại kính mờ tối hiển thị **“VÌ SAO SỐ X/14”**, tiêu đề và lời nhắn text thuần; hỗ trợ `focus trap`, `Escape`, nút **“Đóng”** và trả focus về đúng vì sao đã mở.
+- [x] **5.5** Xây `src/features/finale-letter/`: hộp thoại **“Lời kết đêm 14/3”** tự động mở đúng 1 lần ngay khi đóng hộp thoại của vì sao thứ 14 vừa mở lần đầu; cho phép mở lại bất cứ lúc nào qua nút **“Đọc lại lời kết”**.
+- [x] **5.6** Nối nút **“Xem lại”** (`resetStory`): hủy timeline, đóng mọi hộp thoại, đưa `windupCount = 0`, `openedStarIds = empty`, đóng nắp hộp nhạc, thu hồi 14 vì sao và đưa camera về đầu `scene1Ready` (không hiện lại lớp kính Home) + viết integration test trọn luồng.
 
 **Điều kiện hoàn thành (DoD):** Mở đúng 1–1 cả 14 sao, mở lại sao cũ không tăng bộ đếm, đủ `14/14` tự mở Lời kết đúng 1 lần, “Xem lại” reset sạch không nhân đôi tài nguyên.
 

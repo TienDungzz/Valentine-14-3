@@ -11,7 +11,6 @@ export interface HomeEntryCopy {
   readonly loadError: string;
   readonly cta: string;
   readonly retry: string;
-  readonly reducedMotion: string;
 }
 
 export interface HomeEntryProps {
@@ -20,17 +19,9 @@ export interface HomeEntryProps {
   readonly reducedMotion: boolean;
   readonly onReveal: () => void;
   readonly onRetry: () => void;
-  readonly onToggleReducedMotion: () => void;
 }
 
-export function HomeEntry({
-  phase,
-  copy,
-  reducedMotion,
-  onReveal,
-  onRetry,
-  onToggleReducedMotion,
-}: HomeEntryProps) {
+export function HomeEntry({ phase, copy, reducedMotion, onReveal, onRetry }: HomeEntryProps) {
   const isRevealing = phase === 'revealingCrystal';
   const isLoading = phase === 'homeLoading';
   const isError = phase === 'homeError';
@@ -137,19 +128,6 @@ export function HomeEntry({
             </>
           )}
         </div>
-      </div>
-
-      <div className="home-entry__motion-corner">
-        <CrystalButton
-          variant="ghost"
-          compact
-          active={reducedMotion}
-          aria-pressed={reducedMotion}
-          disabled={isRevealing}
-          onClick={onToggleReducedMotion}
-        >
-          {copy.reducedMotion}
-        </CrystalButton>
       </div>
     </section>
   );

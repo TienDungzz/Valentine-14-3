@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { StarId, WindupStep } from '@/domain/messages';
+import type { ProjectedStarPoint } from '../types';
 import { createFacetedCrystalStarGeometry } from './crystal-star-geometry';
 import { computeHeartStarLayout, type HeartStarNode } from './heart-layout';
 
@@ -7,6 +8,13 @@ export interface StarAscentSystemController {
   readonly group: THREE.Group;
   releaseWave(step: WindupStep, reducedMotion: boolean): void;
   setConstellationVisibility(progress: number): void;
+  syncOpenedStars(openedStarIds: ReadonlySet<StarId>, finaleUnlocked: boolean): void;
+  setHighlightedStar(starId: StarId | null): void;
+  projectStars(
+    camera: THREE.Camera,
+    viewportWidth: number,
+    viewportHeight: number,
+  ): ProjectedStarPoint[];
   setCompactLayout(isCompact: boolean): void;
   setReducedMotion(enabled: boolean): void;
   update(deltaSeconds: number, elapsedSeconds: number): void;
@@ -33,6 +41,7 @@ interface StarRuntime {
   readonly currentPos: THREE.Vector3;
   readonly twinklePhase: number;
   state: StarFlightState;
+  opened: boolean;
   flightElapsed: number;
   flightDelay: number;
   flightDuration: number;
@@ -50,6 +59,15 @@ interface TrailParticle {
 
 const MAX_TRAIL_PARTICLES = 180;
 const BOX_EMITTER_ORIGIN = new THREE.Vector3(0.01, 0.92, 0.02);
+
+// Pearl-white (unopened) vs warm Champagne-Gold (opened) star visual tokens matching Mockup 3 & 4
+const UNOPENED_COLOR = new THREE.Color(0xe6eefc);
+const UNOPENED_EMISSIVE = new THREE.Color(0x9ab5df);
+const UNOPENED_HALO = new THREE.Color(0xe8f2ff);
+
+const OPENED_COLOR = new THREE.Color(0xffe9b5);
+const OPENED_EMISSIVE = new THREE.Color(0xf4c868);
+const OPENED_HALO = new THREE.Color(0xffe19c);
 
 function createStarHaloTexture(): THREE.CanvasTexture {
   const size = 128;
@@ -133,7 +151,6 @@ export function createStarAscentSystem(isCompact: boolean): StarAscentSystemCont
     const [tx, ty, tz] = node.position;
     star.targetPos.set(tx, ty, tz);
 
-    // Launch cleanly out of the glowing crystal rose mouth with slight staggered lateral spread
     const signX = tx === 0 ? (star.order % 2 === 0 ? 1 : -1) : Math.sign(tx);
     star.startPos.set(
       BOX_EMITTER_ORIGIN.x + signX * 0.08,
@@ -141,7 +158,6 @@ export function createStarAscentSystem(isCompact: boolean): StarAscentSystemCont
       BOX_EMITTER_ORIGIN.z + (star.wave === 1 ? 0.14 : 0.02),
     );
 
-    // Graceful swirling upward arc rising out of the box and blooming into the upper heart sky
     const swirlSpan = (Math.abs(tx) * 0.45 + 0.55) * signX;
     star.ctrl1.set(
       star.startPos.x + swirlSpan * 0.52,
@@ -160,11 +176,10 @@ export function createStarAscentSystem(isCompact: boolean): StarAscentSystemCont
     root.name = `star_node_${node.id}`;
     root.visible = false;
 
-    // Crisp faceted pearl-crystal star material with real light/shadow contrast across the 20 facets
     const material = new THREE.MeshPhysicalMaterial({
       name: `crystal_star_mat_${node.id}`,
-      color: 0xe6eefc,
-      emissive: new THREE.Color(0x9ab5df),
+      color: UNOPENED_COLOR.clone(),
+      emissive: UNOPENED_EMISSIVE.clone(),
       emissiveIntensity: 0.36,
       metalness: 0.16,
       roughness: 0.18,
@@ -179,7 +194,7 @@ export function createStarAscentSystem(isCompact: boolean): StarAscentSystemCont
 
     const haloMat = new THREE.SpriteMaterial({
       map: haloTex,
-      color: 0xe8f2ff,
+      color: UNOPENED_HALO.clone(),
       transparent: true,
       opacity: 0.32,
       depthWrite: false,
@@ -209,6 +224,7 @@ export function createStarAscentSystem(isCompact: boolean): StarAscentSystemCont
       currentPos: new THREE.Vector3(),
       twinklePhase: node.order * 0.93,
       state: 'hidden',
+      opened: false,
       flightElapsed: 0,
       flightDelay: 0.18 + node.waveOrder * 0.18,
       flightDuration: 1.55 + (node.waveOrder % 3) * 0.14,
@@ -221,8 +237,16 @@ export function createStarAscentSystem(isCompact: boolean): StarAscentSystemCont
     stars.push(runtime);
   }
 
-  // Silvery constellation heart thread connecting the 14 stars in perimeter order (1 -> 2 -> ... -> 14 -> 1)
-  const threadPositions = new Float32Array(14 * 3);
+  // 1. Silky-smooth curved constellation heart threads (2 mirror-symmetric Catmull-Rom splines
+  //    meeting cleanly at star-01 top dip and star-08 bottom tip — organic curved lobes, zero sharp polygon bends!)
+  const SUBSEGS_PER_SPAN = 14;
+  const TOTAL_SPANS = 14;
+  const TOTAL_CURVE_SEGMENTS = TOTAL_SPANS * SUBSEGS_PER_SPAN;
+
+  // Stores the exact sampled curved points for each of the 14 perimeter spans [i -> (i+1)%14]
+  const spanCurves: THREE.Vector3[][] = Array.from({ length: TOTAL_SPANS }, () => []);
+
+  const threadPositions = new Float32Array(TOTAL_CURVE_SEGMENTS * 2 * 3);
   const threadGeo = new THREE.BufferGeometry();
   threadGeo.setAttribute('position', new THREE.BufferAttribute(threadPositions, 3));
   const threadMat = new THREE.LineBasicMaterial({
@@ -232,22 +256,99 @@ export function createStarAscentSystem(isCompact: boolean): StarAscentSystemCont
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
-  const threadLoop = new THREE.LineLoop(threadGeo, threadMat);
+  const threadLoop = new THREE.LineSegments(threadGeo, threadMat);
   threadLoop.name = 'heart_constellation_thread';
   threadLoop.visible = false;
   group.add(threadLoop);
 
+  // 2. Warm champagne-gold curved segments lighting up smoothly between adjacent opened stars (and full heart at 14/14!)
+  const goldSegPositions = new Float32Array(TOTAL_CURVE_SEGMENTS * 2 * 3);
+  const goldSegGeo = new THREE.BufferGeometry();
+  goldSegGeo.setAttribute('position', new THREE.BufferAttribute(goldSegPositions, 3));
+  goldSegGeo.setDrawRange(0, 0);
+  const goldSegMat = new THREE.LineBasicMaterial({
+    color: 0xf7d88e,
+    transparent: true,
+    opacity: 0.86,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const goldSegments = new THREE.LineSegments(goldSegGeo, goldSegMat);
+  goldSegments.name = 'heart_constellation_gold_segments';
+  goldSegments.visible = false;
+  group.add(goldSegments);
+
+  let finaleUnlocked = false;
+  let highlightedStarId: StarId | null = null;
+  let constellationProgress = 0;
+
   const syncThreadGeometry = (): void => {
+    // Left half spline: indices 0..7 (star-01 -> star-08); Right half spline: indices 0, 13..7 (star-01 -> star-14 -> ... -> star-08)
+    const leftPts = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => stars[i]!.targetPos.clone());
+    const rightPts = [0, 13, 12, 11, 10, 9, 8, 7].map((i) => stars[i]!.targetPos.clone());
+    const leftSpline = new THREE.CatmullRomCurve3(leftPts, false, 'centripetal', 0.5);
+    const rightSpline = new THREE.CatmullRomCurve3(rightPts, false, 'centripetal', 0.5);
+
+    const sampleSplineSpan = (spline: THREE.CatmullRomCurve3, spanIdx: number): THREE.Vector3[] => {
+      const pts: THREE.Vector3[] = [];
+      const u0 = spanIdx / 7;
+      const u1 = (spanIdx + 1) / 7;
+      for (let s = 0; s <= SUBSEGS_PER_SPAN; s += 1) {
+        pts.push(spline.getPoint(THREE.MathUtils.lerp(u0, u1, s / SUBSEGS_PER_SPAN)));
+      }
+      return pts;
+    };
+
+    // Spans 0..6 follow leftSpline forward (0->1, ..., 6->7)
+    for (let span = 0; span < 7; span += 1) {
+      spanCurves[span] = sampleSplineSpan(leftSpline, span);
+    }
+    // Spans 7..13 follow rightSpline in reverse perimeter order (7->8, ..., 13->0)
+    for (let span = 7; span < 14; span += 1) {
+      const rightSpanIdx = 13 - span; // span 7 (7->8) is rightSpline span 6 reversed; span 13 (13->0) is rightSpline span 0 reversed
+      spanCurves[span] = sampleSplineSpan(rightSpline, rightSpanIdx).reverse();
+    }
+
     const posAttr = threadGeo.attributes['position'] as THREE.BufferAttribute;
-    for (let i = 0; i < stars.length; i += 1) {
-      const s = stars[i]!;
-      posAttr.setXYZ(i, s.targetPos.x, s.targetPos.y, s.targetPos.z);
+    let cursor = 0;
+    for (let span = 0; span < TOTAL_SPANS; span += 1) {
+      const pts = spanCurves[span]!;
+      for (let s = 0; s < SUBSEGS_PER_SPAN; s += 1) {
+        const pA = pts[s]!;
+        const pB = pts[s + 1]!;
+        posAttr.setXYZ(cursor, pA.x, pA.y, pA.z);
+        posAttr.setXYZ(cursor + 1, pB.x, pB.y, pB.z);
+        cursor += 2;
+      }
     }
     posAttr.needsUpdate = true;
   };
+
+  const syncGoldSegments = (): void => {
+    const posAttr = goldSegGeo.attributes['position'] as THREE.BufferAttribute;
+    let vertexCursor = 0;
+    for (let span = 0; span < TOTAL_SPANS; span += 1) {
+      const cur = stars[span]!;
+      const nxt = stars[(span + 1) % TOTAL_SPANS]!;
+      if (finaleUnlocked || (cur.opened && nxt.opened)) {
+        const pts = spanCurves[span]!;
+        for (let s = 0; s < SUBSEGS_PER_SPAN; s += 1) {
+          const pA = pts[s]!;
+          const pB = pts[s + 1]!;
+          posAttr.setXYZ(vertexCursor, pA.x, pA.y, pA.z + 0.012);
+          posAttr.setXYZ(vertexCursor + 1, pB.x, pB.y, pB.z + 0.012);
+          vertexCursor += 2;
+        }
+      }
+    }
+    posAttr.needsUpdate = true;
+    goldSegGeo.setDrawRange(0, vertexCursor);
+    goldSegments.visible = vertexCursor > 0 && constellationProgress > 0.05;
+  };
+
   syncThreadGeometry();
 
-  // Dynamic sparkling stardust trail emitted behind rising stars
+  // Dynamic sparkling stardust trail emitted behind rising stars & when unlocking stars
   const trailPositions = new Float32Array(MAX_TRAIL_PARTICLES * 3);
   const trailColors = new Float32Array(MAX_TRAIL_PARTICLES * 3);
   const trailPool: TrailParticle[] = [];
@@ -276,8 +377,9 @@ export function createStarAscentSystem(isCompact: boolean): StarAscentSystemCont
   let trailCursor = 0;
   let reducedMotion = false;
   let targetThreadOpacity = 0;
+  const projVec = new THREE.Vector3();
 
-  const spawnTrailMote = (origin: THREE.Vector3, warmTint: boolean): void => {
+  const spawnTrailMote = (origin: THREE.Vector3, warmTint: boolean, spread = 0.08): void => {
     const idx = trailCursor;
     trailCursor = (trailCursor + 1) % MAX_TRAIL_PARTICLES;
     const p = trailPool[idx]!;
@@ -285,20 +387,32 @@ export function createStarAscentSystem(isCompact: boolean): StarAscentSystemCont
     p.age = 0;
     p.life = 0.65 + (idx % 5) * 0.12;
     const angle = idx * 2.39996;
-    p.vx = Math.cos(angle) * 0.08;
-    p.vy = -0.06 - (idx % 3) * 0.03;
-    p.vz = Math.sin(angle) * 0.08;
+    p.vx = Math.cos(angle) * spread;
+    p.vy = (warmTint ? 0.04 : -0.06) + ((idx % 3) - 1) * 0.03;
+    p.vz = Math.sin(angle) * spread;
 
     const posAttr = trailGeo.attributes['position'] as THREE.BufferAttribute;
     const colAttr = trailGeo.attributes['color'] as THREE.BufferAttribute;
     posAttr.setXYZ(idx, origin.x, origin.y, origin.z);
     if (warmTint) {
-      colAttr.setXYZ(idx, 1.0, 0.91, 0.72);
+      colAttr.setXYZ(idx, 1.0, 0.9, 0.66);
     } else {
       colAttr.setXYZ(idx, 0.92, 0.96, 1.0);
     }
     posAttr.needsUpdate = true;
     colAttr.needsUpdate = true;
+  };
+
+  const applyStarAppearance = (star: StarRuntime): void => {
+    if (star.opened) {
+      star.material.color.copy(OPENED_COLOR);
+      star.material.emissive.copy(OPENED_EMISSIVE);
+      star.haloMat.color.copy(OPENED_HALO);
+    } else {
+      star.material.color.copy(UNOPENED_COLOR);
+      star.material.emissive.copy(UNOPENED_EMISSIVE);
+      star.haloMat.color.copy(UNOPENED_HALO);
+    }
   };
 
   const clearTrails = (): void => {
@@ -317,10 +431,10 @@ export function createStarAscentSystem(isCompact: boolean): StarAscentSystemCont
     star.state = 'settled';
     star.currentPos.copy(star.targetPos);
     star.root.position.copy(star.targetPos);
-    star.root.scale.setScalar(1);
+    star.root.scale.setScalar(star.opened ? 1.06 : 1);
     star.mesh.rotation.set(0, 0, 0);
     star.root.visible = true;
-    star.haloMat.opacity = 0.32;
+    star.haloMat.opacity = star.opened ? 0.5 : 0.32;
   };
 
   return {
@@ -346,12 +460,58 @@ export function createStarAscentSystem(isCompact: boolean): StarAscentSystemCont
     },
 
     setConstellationVisibility(progress: number): void {
-      const clamped = THREE.MathUtils.clamp(progress, 0, 1);
-      targetThreadOpacity = clamped * 0.26;
+      constellationProgress = THREE.MathUtils.clamp(progress, 0, 1);
+      targetThreadOpacity = constellationProgress * 0.26;
       threadLoop.visible = targetThreadOpacity > 0.005;
+      syncGoldSegments();
       if (reducedMotion) {
         threadMat.opacity = targetThreadOpacity;
       }
+    },
+
+    syncOpenedStars(openedStarIds: ReadonlySet<StarId>, isFinaleUnlocked: boolean): void {
+      finaleUnlocked = isFinaleUnlocked;
+      for (const star of stars) {
+        const nextOpened = openedStarIds.has(star.id);
+        const justOpened = !star.opened && nextOpened;
+        star.opened = nextOpened;
+        applyStarAppearance(star);
+
+        // Emit a delicate warm champagne sparkle burst when a star is opened for the first time
+        if (justOpened && !reducedMotion && star.state === 'settled') {
+          for (let k = 0; k < 8; k += 1) {
+            spawnTrailMote(star.root.position, true, 0.24);
+          }
+        }
+      }
+      syncGoldSegments();
+    },
+
+    setHighlightedStar(starId: StarId | null): void {
+      highlightedStarId = starId;
+    },
+
+    projectStars(
+      camera: THREE.Camera,
+      viewportWidth: number,
+      viewportHeight: number,
+    ): ProjectedStarPoint[] {
+      const results: ProjectedStarPoint[] = [];
+      for (const star of stars) {
+        projVec.copy(star.root.position).project(camera);
+        const visible =
+          star.root.visible &&
+          projVec.z >= -1 &&
+          projVec.z <= 1 &&
+          projVec.x >= -1.08 &&
+          projVec.x <= 1.08 &&
+          projVec.y >= -1.08 &&
+          projVec.y <= 1.08;
+        const x = (projVec.x * 0.5 + 0.5) * viewportWidth;
+        const y = (-projVec.y * 0.5 + 0.5) * viewportHeight;
+        results.push({ id: star.id, x, y, visible });
+      }
+      return results;
     },
 
     setCompactLayout(compact: boolean): void {
@@ -366,6 +526,7 @@ export function createStarAscentSystem(isCompact: boolean): StarAscentSystemCont
         }
       }
       syncThreadGeometry();
+      syncGoldSegments();
     },
 
     setReducedMotion(enabled: boolean): void {
@@ -382,13 +543,19 @@ export function createStarAscentSystem(isCompact: boolean): StarAscentSystemCont
     },
 
     update(deltaSeconds: number, elapsedSeconds: number): void {
-      // Smoothly fade constellation threads
+      // Smoothly fade constellation threads & pulse golden segments at 14/14
       if (threadLoop.visible) {
         const alphaLerp = reducedMotion ? 1 : 1 - Math.exp(-3.5 * deltaSeconds);
         threadMat.opacity = THREE.MathUtils.lerp(threadMat.opacity, targetThreadOpacity, alphaLerp);
         if (threadMat.opacity < 0.004 && targetThreadOpacity <= 0.004) {
           threadLoop.visible = false;
         }
+      }
+      if (goldSegments.visible) {
+        const baseGold = finaleUnlocked ? 0.94 : 0.78;
+        const goldPulse =
+          finaleUnlocked && !reducedMotion ? Math.sin(elapsedSeconds * 2.2) * 0.06 : 0;
+        goldSegMat.opacity = baseGold + goldPulse;
       }
 
       // Advance ascending stars & twinkle settled stars
@@ -415,10 +582,8 @@ export function createStarAscentSystem(isCompact: boolean): StarAscentSystemCont
           );
           star.root.position.copy(star.currentPos);
 
-          // Emerge small out of the box mouth and bloom to full crystal star scale in the upper sky
           const emergeScale = THREE.MathUtils.lerp(0.2, 1.0, Math.min(1, rawT * 1.65));
           star.root.scale.setScalar(emergeScale);
-          // Graceful face-forward shimmer tilt (never turns 90-deg edge-on into a thin sliver!)
           star.mesh.rotation.set(
             Math.sin(rawT * Math.PI) * 0.2,
             Math.sin(rawT * Math.PI * 2) * 0.34,
@@ -426,7 +591,6 @@ export function createStarAscentSystem(isCompact: boolean): StarAscentSystemCont
           );
           star.haloMat.opacity = 0.24 + Math.sin(rawT * Math.PI) * 0.26;
 
-          // Emit sparkling stardust trail motes while rising
           star.trailAccumulator += deltaSeconds;
           if (star.trailAccumulator >= 0.032) {
             star.trailAccumulator = 0;
@@ -437,20 +601,25 @@ export function createStarAscentSystem(isCompact: boolean): StarAscentSystemCont
             star.state = 'settled';
             star.currentPos.copy(star.targetPos);
             star.root.position.copy(star.targetPos);
-            star.root.scale.setScalar(1);
+            star.root.scale.setScalar(star.opened ? 1.06 : 1);
             star.mesh.rotation.set(0, 0, 0);
           }
           continue;
         }
 
-        // Settled star: always displays its full 5-pointed faceted face with delicate ±14° jewel
-        // shimmer tilt (never turns sideways edge-on!) and soft celestial breathing twinkle
+        const isHighlighted = highlightedStarId === star.id;
+        const baseScale = (star.opened ? 1.07 : 1.0) * (isHighlighted ? 1.18 : 1.0);
+        const baseEmissive = (star.opened ? 0.64 : 0.36) + (isHighlighted ? 0.24 : 0);
+        const baseHalo = (star.opened ? 0.52 : 0.32) + (isHighlighted ? 0.22 : 0);
+        const haloScale = star.opened || isHighlighted ? 0.92 : 0.74;
+        star.halo.scale.set(haloScale, haloScale, 1);
+
         if (reducedMotion) {
           star.root.position.copy(star.targetPos);
-          star.root.scale.setScalar(1);
+          star.root.scale.setScalar(baseScale);
           star.mesh.rotation.set(0, 0, 0);
-          star.material.emissiveIntensity = 0.36;
-          star.haloMat.opacity = 0.32;
+          star.material.emissiveIntensity = baseEmissive;
+          star.haloMat.opacity = baseHalo;
         } else {
           const pulse = Math.sin(elapsedSeconds * 1.8 + star.twinklePhase);
           star.root.position.set(
@@ -463,9 +632,9 @@ export function createStarAscentSystem(isCompact: boolean): StarAscentSystemCont
             Math.sin(elapsedSeconds * 1.05 + star.twinklePhase) * 0.24,
             Math.sin(elapsedSeconds * 0.65 + star.twinklePhase) * 0.06,
           );
-          star.root.scale.setScalar(0.96 + pulse * 0.06);
-          star.material.emissiveIntensity = 0.32 + pulse * 0.12;
-          star.haloMat.opacity = 0.28 + pulse * 0.1;
+          star.root.scale.setScalar(baseScale * (0.96 + pulse * 0.05));
+          star.material.emissiveIntensity = baseEmissive + pulse * 0.12;
+          star.haloMat.opacity = baseHalo + pulse * 0.1;
         }
       }
 
@@ -501,17 +670,25 @@ export function createStarAscentSystem(isCompact: boolean): StarAscentSystemCont
 
     reset(): void {
       clearTrails();
+      finaleUnlocked = false;
+      highlightedStarId = null;
+      constellationProgress = 0;
       targetThreadOpacity = 0;
       threadMat.opacity = 0;
       threadLoop.visible = false;
+      goldSegGeo.setDrawRange(0, 0);
+      goldSegments.visible = false;
 
       for (const star of stars) {
         star.state = 'hidden';
+        star.opened = false;
+        applyStarAppearance(star);
         star.flightElapsed = 0;
         star.trailAccumulator = 0;
         star.currentPos.copy(star.startPos);
         star.root.position.copy(star.startPos);
         star.root.scale.setScalar(0.01);
+        star.mesh.rotation.set(0, 0, 0);
         star.root.visible = false;
       }
     },
@@ -522,6 +699,8 @@ export function createStarAscentSystem(isCompact: boolean): StarAscentSystemCont
       trailTex.dispose();
       threadGeo.dispose();
       threadMat.dispose();
+      goldSegGeo.dispose();
+      goldSegMat.dispose();
       trailGeo.dispose();
       trailMat.dispose();
       for (const star of stars) {

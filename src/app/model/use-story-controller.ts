@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { STAR_IDS, type StarId } from '@/domain/messages';
 import { createInitialStoryState, transitionStoryState, type StoryState } from '@/domain/story';
-import { createStoryEngine, type StoryEngineAdapter } from '@/engine';
+import { createStoryEngine, type ProjectedStarPoint, type StoryEngineAdapter } from '@/engine';
 import { STORY_TIMINGS } from '@/shared/config';
-import { getSystemReducedMotion, subscribeSystemReducedMotion } from '@/shared/lib';
+import {
+  createMusicBoxAudio,
+  getSystemReducedMotion,
+  subscribeSystemReducedMotion,
+  type MusicBoxAudioController,
+} from '@/shared/lib';
 
 export type StoryEngineFactory = (container: HTMLElement) => StoryEngineAdapter;
 
@@ -13,11 +19,17 @@ export interface UseStoryControllerOptions {
 export interface StoryController {
   readonly state: StoryState;
   readonly reducedMotion: boolean;
+  readonly soundEnabled: boolean;
+  readonly projectedStars: readonly ProjectedStarPoint[];
   readonly canvasHostRef: React.RefObject<HTMLDivElement | null>;
   revealCrystal(): void;
   retryLoad(): void;
-  toggleReducedMotion(): void;
+  toggleSound(): void;
   startWindup(): void;
+  openStar(starId: StarId): void;
+  highlightStar(starId: StarId | null): void;
+  openFinale(): void;
+  closeDialog(): void;
   resetStory(): void;
 }
 
@@ -28,15 +40,18 @@ export function useStoryController(options: UseStoryControllerOptions = {}): Sto
 
   const [state, dispatch] = useReducer(transitionStoryState, undefined, createInitialStoryState);
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => getSystemReducedMotion());
-  const manualMotionOverrideRef = useRef(false);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
+  const [projectedStars, setProjectedStars] = useState<readonly ProjectedStarPoint[]>([]);
 
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<StoryEngineAdapter | null>(null);
+  const audioRef = useRef<MusicBoxAudioController | null>(null);
   const sessionTokenRef = useRef(0);
   const revealTimerRef = useRef<number | null>(null);
   const phaseRef = useRef(state.phase);
   const windupCountRef = useRef(state.windupCount);
   const reducedMotionRef = useRef(reducedMotion);
+  const previousDialogKindRef = useRef(state.activeDialog?.kind ?? null);
 
   useEffect(() => {
     phaseRef.current = state.phase;
@@ -54,14 +69,31 @@ export function useStoryController(options: UseStoryControllerOptions = {}): Sto
     }
   }, []);
 
-  // Follow OS reduced-motion preference unless user explicitly toggled it
+  // Follow OS reduced-motion preference automatically
   useEffect(() => {
     return subscribeSystemReducedMotion((matches) => {
-      if (!manualMotionOverrideRef.current) {
-        setReducedMotion(matches);
-      }
+      setReducedMotion(matches);
     });
   }, []);
+
+  // Manage crystal music box Web Audio synthesizer lifecycle
+  useEffect(() => {
+    const audio = createMusicBoxAudio();
+    audioRef.current = audio;
+    return () => {
+      audioRef.current = null;
+      audio.dispose();
+    };
+  }, []);
+
+  // Play finale chime whenever the Finale letter opens
+  useEffect(() => {
+    const currentKind = state.activeDialog?.kind ?? null;
+    if (currentKind === 'finale' && previousDialogKindRef.current !== 'finale') {
+      audioRef.current?.playFinaleChime();
+    }
+    previousDialogKindRef.current = currentKind;
+  }, [state.activeDialog]);
 
   // Propagate reducedMotion to engine and complete any in-flight reveal cleanly
   useEffect(() => {
@@ -74,6 +106,11 @@ export function useStoryController(options: UseStoryControllerOptions = {}): Sto
       }, REDUCED_MOTION_REVEAL_MS);
     }
   }, [clearRevealTimer, reducedMotion]);
+
+  // Sync opened 14-star constellation state & finale glow to 3D engine whenever progress changes
+  useEffect(() => {
+    engineRef.current?.syncOpenedStars(state.openedStarIds, state.finaleUnlocked);
+  }, [state.openedStarIds, state.finaleUnlocked]);
 
   const runPreload = useCallback((engine: StoryEngineAdapter): void => {
     const token = sessionTokenRef.current + 1;
@@ -105,11 +142,15 @@ export function useStoryController(options: UseStoryControllerOptions = {}): Sto
     const engine = engineFactory(host);
     engineRef.current = engine;
     engine.setReducedMotion(reducedMotionRef.current);
+    engine.onProjectedStars?.((points) => {
+      setProjectedStars(points);
+    });
     runPreload(engine);
 
     return () => {
       sessionTokenRef.current += 1;
       clearRevealTimer();
+      engine.onProjectedStars?.(null);
       engineRef.current = null;
       engine.dispose();
     };
@@ -122,6 +163,7 @@ export function useStoryController(options: UseStoryControllerOptions = {}): Sto
 
     phaseRef.current = 'revealingCrystal';
     dispatch({ type: 'REVEAL_CRYSTAL' });
+    audioRef.current?.playRevealChime();
     engineRef.current?.enterScene1(reducedMotionRef.current);
 
     clearRevealTimer();
@@ -144,11 +186,10 @@ export function useStoryController(options: UseStoryControllerOptions = {}): Sto
     runPreload(engineRef.current);
   }, [runPreload]);
 
-  const toggleReducedMotion = useCallback((): void => {
-    manualMotionOverrideRef.current = true;
-    setReducedMotion((prev) => {
+  const toggleSound = useCallback((): void => {
+    setSoundEnabled((prev) => {
       const next = !prev;
-      reducedMotionRef.current = next;
+      audioRef.current?.setEnabled(next);
       return next;
     });
   }, []);
@@ -162,6 +203,7 @@ export function useStoryController(options: UseStoryControllerOptions = {}): Sto
     const token = sessionTokenRef.current;
     phaseRef.current = 'winding';
     dispatch({ type: 'START_WINDUP' });
+    audioRef.current?.playWindupChime(nextStep);
 
     engineRef.current
       .playWindupStep(nextStep, reducedMotionRef.current)
@@ -185,9 +227,32 @@ export function useStoryController(options: UseStoryControllerOptions = {}): Sto
       });
   }, []);
 
+  const openStar = useCallback((starId: StarId): void => {
+    const order = STAR_IDS.indexOf(starId) + 1;
+    audioRef.current?.playStarChime(order > 0 ? order : 1);
+    engineRef.current?.setHighlightedStar?.(starId);
+    dispatch({ type: 'OPEN_STAR', starId });
+  }, []);
+
+  const highlightStar = useCallback((starId: StarId | null): void => {
+    engineRef.current?.setHighlightedStar?.(starId);
+  }, []);
+
+  const openFinale = useCallback((): void => {
+    engineRef.current?.setHighlightedStar?.(null);
+    dispatch({ type: 'OPEN_FINALE' });
+  }, []);
+
+  const closeDialog = useCallback((): void => {
+    engineRef.current?.setHighlightedStar?.(null);
+    dispatch({ type: 'CLOSE_DIALOG' });
+  }, []);
+
   const resetStory = useCallback((): void => {
     sessionTokenRef.current += 1;
     clearRevealTimer();
+    setProjectedStars([]);
+    engineRef.current?.setHighlightedStar?.(null);
     engineRef.current?.resetToScene1();
     dispatch({ type: 'RESET_STORY' });
   }, [clearRevealTimer]);
@@ -195,11 +260,17 @@ export function useStoryController(options: UseStoryControllerOptions = {}): Sto
   return {
     state,
     reducedMotion,
+    soundEnabled,
+    projectedStars,
     canvasHostRef,
     revealCrystal,
     retryLoad,
-    toggleReducedMotion,
+    toggleSound,
     startWindup,
+    openStar,
+    highlightStar,
+    openFinale,
+    closeDialog,
     resetStory,
   };
 }

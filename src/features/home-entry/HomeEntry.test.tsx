@@ -6,13 +6,12 @@ import { HomeEntry, type HomeEntryCopy } from './HomeEntry';
 const SAMPLE_COPY: HomeEntryCopy = {
   brandMark: '14 · 03',
   eyebrow: 'Valentine Trắng — 14/3',
-  title: 'Ba nhịp lên dây, mười bốn vì sao hồi đáp.',
+  title: 'Ba nhịp lên dây,\nmười bốn vì sao hồi đáp.',
   subtitle: 'Chạm nhẹ để mở lớp kính pha lê, đánh thức hộp nhạc đêm 14/3.',
   loading: 'Đang chuẩn bị hộp nhạc…',
   loadError: 'Chưa thể tải khung cảnh. Vui lòng thử lại.',
   cta: 'Mở hộp nhạc 14/3',
   retry: 'Thử lại',
-  reducedMotion: 'Giảm chuyển động',
 };
 
 describe('HomeEntry (Kính pha lê mờ)', () => {
@@ -27,7 +26,6 @@ describe('HomeEntry (Kính pha lê mờ)', () => {
         reducedMotion={false}
         onReveal={onReveal}
         onRetry={vi.fn()}
-        onToggleReducedMotion={vi.fn()}
       />,
     );
 
@@ -48,7 +46,6 @@ describe('HomeEntry (Kính pha lê mờ)', () => {
         reducedMotion={false}
         onReveal={vi.fn()}
         onRetry={onRetry}
-        onToggleReducedMotion={vi.fn()}
       />,
     );
 
@@ -68,7 +65,6 @@ describe('HomeEntry (Kính pha lê mờ)', () => {
         reducedMotion={false}
         onReveal={onReveal}
         onRetry={vi.fn()}
-        onToggleReducedMotion={vi.fn()}
       />,
     );
 
@@ -81,35 +77,12 @@ describe('HomeEntry (Kính pha lê mờ)', () => {
       <HomeEntry
         phase="revealingCrystal"
         copy={SAMPLE_COPY}
-        reducedMotion={false}
+        reducedMotion={true}
         onReveal={onReveal}
         onRetry={vi.fn()}
-        onToggleReducedMotion={vi.fn()}
       />,
     );
 
     expect(screen.getByRole('button', { name: /Mở hộp nhạc 14\/3/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: SAMPLE_COPY.reducedMotion })).toBeDisabled();
-  });
-
-  it('exposes aria-pressed on the reduced motion toggle', async () => {
-    const user = userEvent.setup();
-    const onToggle = vi.fn();
-
-    render(
-      <HomeEntry
-        phase="homeReady"
-        copy={SAMPLE_COPY}
-        reducedMotion={true}
-        onReveal={vi.fn()}
-        onRetry={vi.fn()}
-        onToggleReducedMotion={onToggle}
-      />,
-    );
-
-    const toggle = screen.getByRole('button', { name: SAMPLE_COPY.reducedMotion });
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    await user.click(toggle);
-    expect(onToggle).toHaveBeenCalledTimes(1);
   });
 });

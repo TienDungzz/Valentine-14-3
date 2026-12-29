@@ -16,6 +16,8 @@ export interface StoryEngineAdapter {
   playWindupStep(step: WindupStep, reducedMotion: boolean): Promise<void>;
   transitionToConstellation(reducedMotion: boolean): Promise<void>;
   syncOpenedStars(openedStarIds: ReadonlySet<StarId>, finaleUnlocked: boolean): void;
+  setHighlightedStar?(starId: StarId | null): void;
+  onProjectedStars?(listener: ((points: readonly ProjectedStarPoint[]) => void) | null): void;
   resetToScene1(): void;
   setReducedMotion(enabled: boolean): void;
   dispose(): void;

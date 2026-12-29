@@ -12,7 +12,7 @@ import {
 import { createMusicBoxAssembly, type MusicBoxAssembly } from '../music-box';
 import { RenderLoop, WebGLRuntime } from '../runtime';
 import { createStarAscentSystem, type StarAscentSystemController } from '../stars';
-import type { MusicBoxLidPreviewPose, StoryEngineAdapter } from '../types';
+import type { MusicBoxLidPreviewPose, ProjectedStarPoint, StoryEngineAdapter } from '../types';
 
 const DEG_TO_RAD = Math.PI / 180;
 
@@ -52,10 +52,38 @@ export function createStoryEngine(container: HTMLElement): StoryEngineAdapter {
   let currentCelebration = 0;
   let reducedMotion = false;
   let disposed = false;
+  let inConstellationView = false;
+  let projectedStarsListener: ((points: readonly ProjectedStarPoint[]) => void) | null = null;
+  let lastProjectedStars: ProjectedStarPoint[] | null = null;
+
+  const emitProjectedStarsIfChanged = (force = false): void => {
+    if (!inConstellationView || !projectedStarsListener || !stars || !cameraRig) {
+      return;
+    }
+    const vp = runtime.getViewportSize();
+    const next = stars.projectStars(cameraRig.camera, vp.width, vp.height);
+    if (!force && lastProjectedStars && lastProjectedStars.length === next.length) {
+      let moved = false;
+      for (let i = 0; i < next.length; i += 1) {
+        const a = lastProjectedStars[i]!;
+        const b = next[i]!;
+        if (a.visible !== b.visible || Math.abs(a.x - b.x) >= 1.2 || Math.abs(a.y - b.y) >= 1.2) {
+          moved = true;
+          break;
+        }
+      }
+      if (!moved) {
+        return;
+      }
+    }
+    lastProjectedStars = next;
+    projectedStarsListener(next);
+  };
 
   const runtime = new WebGLRuntime(container, (viewport) => {
     cameraRig?.resize(viewport);
     stars?.setCompactLayout(viewport.isCompact);
+    emitProjectedStarsIfChanged(true);
   });
 
   const initialViewport = runtime.getViewportSize();
@@ -101,6 +129,7 @@ export function createStoryEngine(container: HTMLElement): StoryEngineAdapter {
 
     if (cameraRig) {
       runtime.render(cameraRig.camera);
+      emitProjectedStarsIfChanged(false);
     }
   });
 
@@ -243,15 +272,32 @@ export function createStoryEngine(container: HTMLElement): StoryEngineAdapter {
           stars?.setConstellationVisibility(t);
         },
       );
+      if (!disposed) {
+        inConstellationView = true;
+        emitProjectedStarsIfChanged(true);
+      }
     },
 
-    syncOpenedStars(_openedStarIds: ReadonlySet<StarId>, _finaleUnlocked: boolean): void {
-      // Implemented in Phase 5 alongside the interactive 14-star constellation state.
+    syncOpenedStars(openedStarIds: ReadonlySet<StarId>, finaleUnlocked: boolean): void {
+      stars?.syncOpenedStars(openedStarIds, finaleUnlocked);
+    },
+
+    setHighlightedStar(starId: StarId | null): void {
+      stars?.setHighlightedStar(starId);
+    },
+
+    onProjectedStars(listener: ((points: readonly ProjectedStarPoint[]) => void) | null): void {
+      projectedStarsListener = listener;
+      if (listener && inConstellationView) {
+        emitProjectedStarsIfChanged(true);
+      }
     },
 
     resetToScene1(): void {
       cancelActiveAnimation();
       cameraRig?.cancelActiveTimeline();
+      inConstellationView = false;
+      lastProjectedStars = null;
       currentLidAngle = 0;
       currentKeyAngle = 0;
       currentGlow = 0.9;

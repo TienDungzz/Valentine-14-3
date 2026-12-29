@@ -43,10 +43,11 @@ function createMockEngine() {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe('Home crystal veil to Scene 1 integration', () => {
-  it('hides Scene 1 controls behind crystal veil, blocks duplicate clicks, and moves focus to windup button', async () => {
+  it('hides Scene 1 controls behind crystal veil, blocks duplicate clicks, switches VI/EN + sound, and moves focus to windup button', async () => {
     vi.useFakeTimers();
     const { engine, preloadQueue } = createMockEngine();
 
@@ -56,6 +57,20 @@ describe('Home crystal veil to Scene 1 integration', () => {
     const loadingCta = screen.getByRole('button', { name: 'Đang chuẩn bị hộp nhạc…' });
     expect(loadingCta).toBeDisabled();
     expect(screen.queryByRole('button', { name: /Lên dây cót/ })).not.toBeInTheDocument();
+
+    // Switch locale to EN and toggle music box sound directly from Home
+    fireEvent.click(screen.getByRole('button', { name: 'EN — Tiếng Anh' }));
+    expect(document.documentElement.lang).toBe('en');
+    expect(screen.getByRole('button', { name: 'Preparing the music box…' })).toBeDisabled();
+
+    const soundBtn = screen.getByRole('button', { name: 'Music box sound' });
+    expect(soundBtn).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(soundBtn);
+    expect(soundBtn).toHaveAttribute('aria-pressed', 'true');
+
+    // Switch back to VI
+    fireEvent.click(screen.getByRole('button', { name: 'VI — Vietnamese' }));
+    expect(document.documentElement.lang).toBe('vi');
 
     // Finish asset preload -> homeReady
     await act(async () => {
@@ -83,41 +98,54 @@ describe('Home crystal veil to Scene 1 integration', () => {
     expect(windupButton).toHaveFocus();
   });
 
-  it('recovers cleanly from preload failure via Retry and supports reduced motion reveal', async () => {
+  it('recovers cleanly from preload failure via Retry and respects system prefers-reduced-motion automatically', async () => {
     vi.useFakeTimers();
-    const { engine, preloadQueue } = createMockEngine();
-
-    render(<App engineFactory={() => engine} />);
-
-    // First load fails
-    await act(async () => {
-      preloadQueue[0]?.reject(new Error('Network error'));
-      await Promise.resolve();
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: true,
+      media: '(prefers-reduced-motion: reduce)',
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
     });
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Chưa thể tải khung cảnh');
+    try {
+      const { engine, preloadQueue } = createMockEngine();
 
-    // Click Retry -> starts second preload
-    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
-    expect(engine.preloadScene1).toHaveBeenCalledTimes(2);
+      render(<App engineFactory={() => engine} />);
 
-    await act(async () => {
-      preloadQueue[1]?.resolve();
-      await Promise.resolve();
-    });
+      // First load fails
+      await act(async () => {
+        preloadQueue[0]?.reject(new Error('Network error'));
+        await Promise.resolve();
+      });
 
-    // Enable reduced motion then reveal -> finishes quickly without waiting 1.25s
-    const motionToggle = screen.getByRole('button', { name: 'Giảm chuyển động' });
-    fireEvent.click(motionToggle);
-    expect(engine.setReducedMotion).toHaveBeenLastCalledWith(true);
+      expect(screen.getByRole('alert')).toHaveTextContent('Chưa thể tải khung cảnh');
 
-    fireEvent.click(screen.getByRole('button', { name: /Mở hộp nhạc 14\/3/ }));
-    expect(engine.enterScene1).toHaveBeenCalledWith(true);
+      // Click Retry -> starts second preload
+      fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+      expect(engine.preloadScene1).toHaveBeenCalledTimes(2);
 
-    act(() => {
-      vi.advanceTimersByTime(200);
-    });
+      await act(async () => {
+        preloadQueue[1]?.resolve();
+        await Promise.resolve();
+      });
 
-    expect(screen.getByRole('button', { name: 'Lên dây cót (1/3)' })).toHaveFocus();
+      expect(engine.setReducedMotion).toHaveBeenLastCalledWith(true);
+
+      fireEvent.click(screen.getByRole('button', { name: /Mở hộp nhạc 14\/3/ }));
+      expect(engine.enterScene1).toHaveBeenCalledWith(true);
+
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
+
+      expect(screen.getByRole('button', { name: 'Lên dây cót (1/3)' })).toHaveFocus();
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
   });
 });

@@ -48,7 +48,7 @@ afterEach(() => {
 });
 
 describe('Scene 1 3-step windup to Scene 2 transition integration', () => {
-  it('runs all 3 windup steps sequentially without spam duplication, transitions to Scene 2, and resets cleanly on Replay', async () => {
+  it('runs all 3 windup steps sequentially without spam duplication and transitions cleanly to Scene 2', async () => {
     vi.useFakeTimers();
     const { engine, windupDeferreds, transitionDeferreds } = createStepMockEngine();
 
@@ -107,54 +107,61 @@ describe('Scene 1 3-step windup to Scene 2 transition integration', () => {
     expect(engine.transitionToConstellation).toHaveBeenCalledTimes(1);
     expect(engine.transitionToConstellation).toHaveBeenCalledWith(false);
 
-    // Finish camera transition -> Scene 2 ready with Replay button
+    // Finish camera transition -> Scene 2 ready with 14-star constellation HUD
     await act(async () => {
       transitionDeferreds[0]?.resolve();
       await Promise.resolve();
     });
 
-    const replayBtn = screen.getByRole('button', { name: 'Xem lại' });
-    expect(replayBtn).toBeEnabled();
+    expect(screen.getByRole('status')).toHaveTextContent('Đã mở: 0/14');
     expect(screen.queryByRole('button', { name: /Lên dây cót/ })).not.toBeInTheDocument();
-
-    // Clicking Replay resets directly to Scene 1 ready (1/3) and restores focus
-    fireEvent.click(replayBtn);
-    expect(engine.resetToScene1).toHaveBeenCalledTimes(1);
-    const resetStep1Btn = screen.getByRole('button', { name: 'Lên dây cót (1/3)' });
-    expect(resetStep1Btn).toBeEnabled();
-    expect(resetStep1Btn).toHaveFocus();
   });
 
-  it('propagates reducedMotion=true through all 3 windup steps and camera transition', async () => {
+  it('propagates system prefers-reduced-motion=true through all 3 windup steps and camera transition', async () => {
     vi.useFakeTimers();
-    const { engine, windupDeferreds, transitionDeferreds } = createStepMockEngine();
-
-    render(<App engineFactory={() => engine} />);
-    await act(async () => {
-      await Promise.resolve();
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: true,
+      media: '(prefers-reduced-motion: reduce)',
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Giảm chuyển động' }));
-    fireEvent.click(screen.getByRole('button', { name: /Mở hộp nhạc 14\/3/ }));
-    act(() => {
-      vi.advanceTimersByTime(200);
-    });
+    try {
+      const { engine, windupDeferreds, transitionDeferreds } = createStepMockEngine();
 
-    for (let step = 1; step <= 3; step += 1) {
-      fireEvent.click(screen.getByRole('button', { name: `Lên dây cót (${step}/3)` }));
-      expect(engine.playWindupStep).toHaveBeenLastCalledWith(step, true);
+      render(<App engineFactory={() => engine} />);
       await act(async () => {
-        windupDeferreds[step - 1]?.resolve();
         await Promise.resolve();
       });
+
+      fireEvent.click(screen.getByRole('button', { name: /Mở hộp nhạc 14\/3/ }));
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
+
+      for (let step = 1; step <= 3; step += 1) {
+        fireEvent.click(screen.getByRole('button', { name: `Lên dây cót (${step}/3)` }));
+        expect(engine.playWindupStep).toHaveBeenLastCalledWith(step, true);
+        await act(async () => {
+          windupDeferreds[step - 1]?.resolve();
+          await Promise.resolve();
+        });
+      }
+
+      expect(engine.transitionToConstellation).toHaveBeenCalledWith(true);
+      await act(async () => {
+        transitionDeferreds[0]?.resolve();
+        await Promise.resolve();
+      });
+
+      expect(screen.getByRole('status')).toHaveTextContent('Đã mở: 0/14');
+    } finally {
+      window.matchMedia = originalMatchMedia;
     }
-
-    expect(engine.transitionToConstellation).toHaveBeenCalledWith(true);
-    await act(async () => {
-      transitionDeferreds[0]?.resolve();
-      await Promise.resolve();
-    });
-
-    expect(screen.getByRole('button', { name: 'Xem lại' })).toBeEnabled();
   });
 });
