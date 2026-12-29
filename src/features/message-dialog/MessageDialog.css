@@ -108,8 +108,61 @@
   white-space: pre-line;
 }
 
+.message-dialog__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding-top: var(--space-3);
+  border-top: 1px solid rgb(212 222 245 / 14%);
+}
+
+.message-dialog__nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-inline-size: var(--touch-target-min);
+  min-block-size: var(--touch-target-min);
+  padding: 0 var(--space-3);
+  border: 1px solid rgb(212 222 245 / 18%);
+  border-radius: var(--radius-pill);
+  background: rgb(16 26 48 / 55%);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: rgb(224 232 248 / 86%);
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
+}
+
+.message-dialog__nav-btn:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.message-dialog__nav-btn:hover {
+  border-color: rgb(244 216 152 / 64%);
+  background-color: rgb(244 216 152 / 12%);
+  color: var(--color-champagne-gold);
+}
+
+.message-dialog__nav-icon {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+}
+
 .message-dialog--reduced-motion .message-dialog__card {
   animation: none;
+}
+
+.message-dialog--reduced-motion .message-dialog__nav-btn {
+  transition: none;
 }
 
 @keyframes message-dialog-enter {

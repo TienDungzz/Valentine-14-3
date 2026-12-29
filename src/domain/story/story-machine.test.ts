@@ -144,4 +144,36 @@ describe('story state machine (Valentine White 14/3)', () => {
     expect(state.finaleUnlocked).toBe(false);
     expect(state.finaleAutoShown).toBe(false);
   });
+
+  it('supports circular prev/next navigation across all 14 stars while updating progress and unlocking finale', () => {
+    let state = reachScene2Ready();
+
+    // Ignored when no star dialog is open
+    expect(transitionStoryState(state, { type: 'NAVIGATE_STAR', direction: 'next' })).toBe(state);
+
+    // Start at star-01 -> prev wraps to star-14
+    state = transitionStoryState(state, { type: 'OPEN_STAR', starId: 'star-01' });
+    state = transitionStoryState(state, { type: 'NAVIGATE_STAR', direction: 'prev' });
+    expect(state.activeDialog).toEqual({ kind: 'star', starId: 'star-14' });
+    expect(state.openedStarIds.size).toBe(2);
+
+    // Next wraps back to star-01 without incrementing count
+    state = transitionStoryState(state, { type: 'NAVIGATE_STAR', direction: 'next' });
+    expect(state.activeDialog).toEqual({ kind: 'star', starId: 'star-01' });
+    expect(state.openedStarIds.size).toBe(2);
+
+    // Step next 12 times (star-02..star-13) -> unlocks 14/14!
+    for (let i = 0; i < 12; i += 1) {
+      state = transitionStoryState(state, { type: 'NAVIGATE_STAR', direction: 'next' });
+    }
+    expect(state.activeDialog).toEqual({ kind: 'star', starId: 'star-13' });
+    expect(state.openedStarIds.size).toBe(14);
+    expect(state.finaleUnlocked).toBe(true);
+
+    // Closing dialog now auto-opens finale once
+    state = transitionStoryState(state, { type: 'CLOSE_DIALOG' });
+    expect(state.activeDialog).toEqual({ kind: 'finale' });
+    // NAVIGATE_STAR is ignored while Finale is open
+    expect(transitionStoryState(state, { type: 'NAVIGATE_STAR', direction: 'next' })).toBe(state);
+  });
 });

@@ -37,6 +37,7 @@ export function App({ engineFactory }: AppProps = {}) {
     toggleSound,
     startWindup,
     openStar,
+    navigateStar,
     highlightStar,
     openFinale,
     closeDialog,
@@ -64,13 +65,19 @@ export function App({ engineFactory }: AppProps = {}) {
     }
   }, []);
 
-  const handleOpenStar = useCallback(
-    (starId: StarId): void => {
-      lastOpenedStarIdRef.current = starId;
-      openStar(starId);
-    },
-    [openStar],
-  );
+  const handlePrevStar = useCallback((): void => {
+    navigateStar('prev');
+  }, [navigateStar]);
+
+  const handleNextStar = useCallback((): void => {
+    navigateStar('next');
+  }, [navigateStar]);
+
+  useEffect(() => {
+    if (state.activeDialog?.kind === 'star') {
+      lastOpenedStarIdRef.current = state.activeDialog.starId;
+    }
+  }, [state.activeDialog]);
 
   const isHomeOverlayActive =
     state.phase === 'homeLoading' ||
@@ -203,7 +210,7 @@ export function App({ engineFactory }: AppProps = {}) {
                     ? uiText.scene2.starButtonOpened(order)
                     : uiText.scene2.starButtonUnopened(order),
               }}
-              onOpenStar={handleOpenStar}
+              onOpenStar={openStar}
               onHighlightStar={highlightStar}
               onOpenFinale={openFinale}
               registerStarButton={registerStarButton}
@@ -219,8 +226,12 @@ export function App({ engineFactory }: AppProps = {}) {
           title={activeStarMessage.title}
           text={activeStarMessage.text}
           closeLabel={uiText.dialog.close}
+          prevLabel={uiText.dialog.prevStar}
+          nextLabel={uiText.dialog.nextStar}
           reducedMotion={reducedMotion}
           onClose={closeDialog}
+          onPrev={handlePrevStar}
+          onNext={handleNextStar}
         />
       )}
 

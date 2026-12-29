@@ -34,6 +34,8 @@ export const UI_TEXT_VI: UiTextCatalog = {
   },
   dialog: {
     starHeading: (order: number) => `Vì sao số ${order}/14`,
+    prevStar: 'Trước',
+    nextStar: 'Tiếp',
     close: 'Đóng',
     messagesError: 'Chưa thể tải lời nhắn',
   },

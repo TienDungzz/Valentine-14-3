@@ -34,6 +34,8 @@ export const UI_TEXT_EN: UiTextCatalog = {
   },
   dialog: {
     starHeading: (order: number) => `Star ${order}/14`,
+    prevStar: 'Prev',
+    nextStar: 'Next',
     close: 'Close',
     messagesError: 'Unable to load messages',
   },

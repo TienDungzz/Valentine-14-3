@@ -27,6 +27,7 @@ export interface StoryController {
   toggleSound(): void;
   startWindup(): void;
   openStar(starId: StarId): void;
+  navigateStar(direction: 'prev' | 'next'): void;
   highlightStar(starId: StarId | null): void;
   openFinale(): void;
   closeDialog(): void;
@@ -50,13 +51,15 @@ export function useStoryController(options: UseStoryControllerOptions = {}): Sto
   const revealTimerRef = useRef<number | null>(null);
   const phaseRef = useRef(state.phase);
   const windupCountRef = useRef(state.windupCount);
+  const activeDialogRef = useRef(state.activeDialog);
   const reducedMotionRef = useRef(reducedMotion);
   const previousDialogKindRef = useRef(state.activeDialog?.kind ?? null);
 
   useEffect(() => {
     phaseRef.current = state.phase;
     windupCountRef.current = state.windupCount;
-  }, [state.phase, state.windupCount]);
+    activeDialogRef.current = state.activeDialog;
+  }, [state.phase, state.windupCount, state.activeDialog]);
 
   useEffect(() => {
     reducedMotionRef.current = reducedMotion;
@@ -234,6 +237,22 @@ export function useStoryController(options: UseStoryControllerOptions = {}): Sto
     dispatch({ type: 'OPEN_STAR', starId });
   }, []);
 
+  const navigateStar = useCallback((direction: 'prev' | 'next'): void => {
+    const dialog = activeDialogRef.current;
+    if (phaseRef.current !== 'scene2Ready' || dialog?.kind !== 'star') {
+      return;
+    }
+    const currentIdx = STAR_IDS.indexOf(dialog.starId);
+    if (currentIdx >= 0) {
+      const delta = direction === 'next' ? 1 : -1;
+      const nextIdx = (currentIdx + delta + STAR_IDS.length) % STAR_IDS.length;
+      const nextStarId = STAR_IDS[nextIdx]!;
+      audioRef.current?.playStarChime(nextIdx + 1);
+      engineRef.current?.setHighlightedStar?.(nextStarId);
+    }
+    dispatch({ type: 'NAVIGATE_STAR', direction });
+  }, []);
+
   const highlightStar = useCallback((starId: StarId | null): void => {
     engineRef.current?.setHighlightedStar?.(starId);
   }, []);
@@ -268,6 +287,7 @@ export function useStoryController(options: UseStoryControllerOptions = {}): Sto
     toggleSound,
     startWindup,
     openStar,
+    navigateStar,
     highlightStar,
     openFinale,
     closeDialog,

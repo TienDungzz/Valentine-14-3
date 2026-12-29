@@ -4,9 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { MessageDialog } from './MessageDialog';
 
 describe('MessageDialog (Hộp thoại lời nhắn vì sao)', () => {
-  it('renders plain text star message safely, focuses close button, and closes on click or Escape', async () => {
+  it('renders plain text star message safely, focuses close button, supports Prev/Next & arrows, and closes on click or Escape', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
+    const onPrev = vi.fn();
+    const onNext = vi.fn();
 
     render(
       <MessageDialog
@@ -14,8 +16,12 @@ describe('MessageDialog (Hộp thoại lời nhắn vì sao)', () => {
         title="Điều nhỏ bé"
         text="Mình thích cách tụi mình nhớ những chi tiết rất nhỏ của nhau."
         closeLabel="Đóng"
+        prevLabel="Trước"
+        nextLabel="Tiếp"
         reducedMotion={false}
         onClose={onClose}
+        onPrev={onPrev}
+        onNext={onNext}
       />,
     );
 
@@ -28,6 +34,18 @@ describe('MessageDialog (Hộp thoại lời nhắn vì sao)', () => {
 
     const closeBtn = screen.getByRole('button', { name: 'Đóng' });
     expect(closeBtn).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Trước' }));
+    expect(onPrev).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: 'Tiếp' }));
+    expect(onNext).toHaveBeenCalledTimes(1);
+
+    await user.keyboard('{ArrowLeft}');
+    expect(onPrev).toHaveBeenCalledTimes(2);
+
+    await user.keyboard('{ArrowRight}');
+    expect(onNext).toHaveBeenCalledTimes(2);
 
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);

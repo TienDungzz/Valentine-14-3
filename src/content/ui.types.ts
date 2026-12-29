@@ -34,6 +34,8 @@ export interface UiTextCatalog {
   };
   readonly dialog: {
     readonly starHeading: (order: number) => string;
+    readonly prevStar: string;
+    readonly nextStar: string;
     readonly close: string;
     readonly messagesError: string;
   };
