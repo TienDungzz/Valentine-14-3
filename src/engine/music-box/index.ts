@@ -1,7 +1,6 @@
 export {
-  createCrystalLid,
-  type CrystalLidController,
-  type CrystalLidDimensions,
-} from './crystal-lid';
+  createDiamondCrystalWalls,
+  type DiamondCrystalWallsController,
+} from './diamond-crystal-walls';
 export { createMusicBoxAssembly, type MusicBoxAssembly } from './music-box-assembly';
-export { createPlaqueTexture } from './plaque-texture';
+export { createPlaqueTextures, type PlaqueTextureSet } from './plaque-texture';

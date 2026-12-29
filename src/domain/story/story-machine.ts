@@ -114,6 +114,31 @@ export function transitionStoryState(state: StoryState, event: StoryEvent): Stor
       };
     }
 
+    case 'NAVIGATE_STAR': {
+      if (state.phase !== 'scene2Ready' || state.activeDialog?.kind !== 'star') {
+        return state;
+      }
+      const currentIdx = STAR_IDS.indexOf(state.activeDialog.starId);
+      if (currentIdx < 0) {
+        return state;
+      }
+      const delta = event.direction === 'next' ? 1 : -1;
+      const nextIdx = (currentIdx + delta + TOTAL_STARS) % TOTAL_STARS;
+      const nextStarId = STAR_IDS[nextIdx]!;
+      const alreadyOpened = state.openedStarIds.has(nextStarId);
+      const nextOpened = alreadyOpened
+        ? state.openedStarIds
+        : new Set<StarId>([...state.openedStarIds, nextStarId]);
+      const nextFinaleUnlocked = state.finaleUnlocked || nextOpened.size === TOTAL_STARS;
+
+      return {
+        ...state,
+        openedStarIds: nextOpened,
+        activeDialog: { kind: 'star', starId: nextStarId },
+        finaleUnlocked: nextFinaleUnlocked,
+      };
+    }
+
     case 'OPEN_FINALE': {
       if (state.phase !== 'scene2Ready' || state.activeDialog !== null || !state.finaleUnlocked) {
         return state;

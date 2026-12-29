@@ -2,34 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { parseAssetsManifest } from './manifest';
 
 describe('parseAssetsManifest', () => {
-  it('parses a valid manifest containing all 3 required music box GLBs', () => {
+  it('parses a valid manifest containing the unified split music box GLB', () => {
     const manifest = parseAssetsManifest({
       version: 1,
       project: 'valentine-white-14-03',
       assets: [
         {
-          id: 'musicbox-base',
-          url: '/models/music-box/musicbox-base.glb',
-          triangles: 18000,
-          sizeBytes: 1885412,
-        },
-        {
-          id: 'crystal-rose',
-          url: '/models/music-box/crystal-rose.glb',
-          triangles: 18000,
-          sizeBytes: 1870324,
-        },
-        {
-          id: 'windup-key',
-          url: '/models/music-box/windup-key.glb',
-          triangles: 5000,
-          sizeBytes: 492884,
+          id: 'musicbox-split',
+          url: '/models/music-box/musicbox-split.glb',
+          triangles: 81490,
+          sizeBytes: 2715676,
         },
       ],
     });
 
     expect(manifest.version).toBe(1);
-    expect(manifest.assets).toHaveLength(3);
+    expect(manifest.assets).toHaveLength(1);
+    expect(manifest.assets[0]?.id).toBe('musicbox-split');
   });
 
   it('rejects unsafe external URLs or path traversal', () => {
@@ -39,21 +28,9 @@ describe('parseAssetsManifest', () => {
         project: 'valentine-white-14-03',
         assets: [
           {
-            id: 'musicbox-base',
-            url: 'https://evil.example/base.glb',
-            triangles: 18000,
-            sizeBytes: 1000,
-          },
-          {
-            id: 'crystal-rose',
-            url: '/models/music-box/crystal-rose.glb',
-            triangles: 18000,
-            sizeBytes: 1000,
-          },
-          {
-            id: 'windup-key',
-            url: '/models/music-box/windup-key.glb',
-            triangles: 5000,
+            id: 'musicbox-split',
+            url: 'https://evil.example/musicbox-split.glb',
+            triangles: 81490,
             sizeBytes: 1000,
           },
         ],
@@ -61,19 +38,12 @@ describe('parseAssetsManifest', () => {
     ).toThrow(/Invalid relative GLB url/);
   });
 
-  it('rejects manifests missing any required music box asset', () => {
+  it('rejects manifests missing the required music box asset', () => {
     expect(() =>
       parseAssetsManifest({
         version: 1,
         project: 'valentine-white-14-03',
-        assets: [
-          {
-            id: 'musicbox-base',
-            url: '/models/music-box/musicbox-base.glb',
-            triangles: 18000,
-            sizeBytes: 1000,
-          },
-        ],
+        assets: [],
       }),
     ).toThrow(/Missing required asset/);
   });

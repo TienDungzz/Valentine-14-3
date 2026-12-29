@@ -34,9 +34,9 @@ Tài liệu hướng dẫn làm việc nhanh cho mọi AI agent và lập trình
 ## 4. Quy trình tài nguyên 3D
 
 - Master gốc từ Meshy lưu tại `.qa/models/` (bị `.gitignore`, không deploy).
-- Script tối ưu texture chuẩn glTF 2.0: `powershell -ExecutionPolicy Bypass -File scripts\assets\optimize-glb.ps1`.
-- Bản runtime đạt QA đặt tại `public/models/music-box/` (`musicbox-base.glb`, `crystal-rose.glb`, `windup-key.glb`) và khai báo trong `public/assets-manifest.json`.
-- Nắp pha lê bản lề, chữ `14 · 03` trên tấm plaque, mặt bàn gỗ tối (`ENV_CrystalTable`), cánh hoa trắng mùa xuân và bụi sao pha lê dựng trực tiếp bằng Three.js.
+- Script đóng gói bản đã phối màu có 4 khớp xoay cơ học chuẩn glTF 2.0 (nén texture PBR 2K/1K, giữ nguyên 100% hình khối/normal/tangent gốc): `node scripts/assets/build-textured-joints-glb.mjs`.
+- Bản runtime đồng bộ đạt QA đặt tại `public/models/music-box/musicbox-split.glb` (gồm 4 node `musicbox_base`, `musicbox_lid`, `crystal_rose`, `windup_key` với trục bản lề, trục quay hoa và trục chìa cót đặt chính xác) và khai báo trong `public/assets-manifest.json`.
+- Chữ `14 · 03` trên tấm plaque, mặt bàn gỗ tối (`ENV_CrystalTable`), cánh hoa trắng mùa xuân và bụi sao pha lê dựng trực tiếp bằng Three.js.
 
 ## 5. Lệnh kiểm tra & cập nhật bắt buộc trước khi kết thúc tác vụ
 

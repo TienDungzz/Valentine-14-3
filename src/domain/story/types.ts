@@ -35,6 +35,7 @@ export type StoryEvent =
   | { readonly type: 'WINDUP_STEP_COMPLETED' }
   | { readonly type: 'TRANSITION_COMPLETED' }
   | { readonly type: 'OPEN_STAR'; readonly starId: StarId }
+  | { readonly type: 'NAVIGATE_STAR'; readonly direction: 'prev' | 'next' }
   | { readonly type: 'OPEN_FINALE' }
   | { readonly type: 'CLOSE_DIALOG' }
   | { readonly type: 'RESET_STORY' };

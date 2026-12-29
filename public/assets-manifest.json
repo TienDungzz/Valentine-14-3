@@ -3,30 +3,11 @@
   "project": "valentine-white-14-03",
   "assets": [
     {
-      "id": "musicbox-base",
-      "url": "/models/music-box/musicbox-base.glb",
-      "source": "Meshy Desktop Multi-view (master in .qa/models/musicbox-base.glb)",
-      "triangles": 18000,
-      "textureResolution": 1024,
-      "sizeBytes": 1885412,
-      "license": "User-generated via Meshy Pro account"
-    },
-    {
-      "id": "crystal-rose",
-      "url": "/models/music-box/crystal-rose.glb",
-      "source": "Meshy Desktop Multi-view (master in .qa/models/crystal-rose.glb)",
-      "triangles": 18000,
-      "textureResolution": 1024,
-      "sizeBytes": 1870324,
-      "license": "User-generated via Meshy Pro account"
-    },
-    {
-      "id": "windup-key",
-      "url": "/models/music-box/windup-key.glb",
-      "source": "Meshy Desktop Multi-view (master in .qa/models/windup-key.glb)",
-      "triangles": 5000,
-      "textureResolution": 512,
-      "sizeBytes": 492884,
+      "id": "musicbox-split",
+      "url": "/models/music-box/musicbox-split.glb",
+      "source": "Meshy pre-textured 80k-tri master (.qa/models/Crystal_Rose_Music_Box_Texture.glb) with 4 mechanical joints & compressed 2K PBR textures via scripts/assets/build-textured-joints-glb.mjs",
+      "triangles": 48979,
+      "sizeBytes": 4494368,
       "license": "User-generated via Meshy Pro account"
     }
   ]

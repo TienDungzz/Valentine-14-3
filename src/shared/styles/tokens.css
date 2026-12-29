@@ -17,15 +17,16 @@
   --color-focus-ring: #f4d898;
   --color-error: #ffb4c2;
 
-  /* Typography */
-  --font-display: 'Georgia', 'Times New Roman', serif;
-  --font-body: system-ui, -apple-system, 'Segoe UI', 'Roboto', sans-serif;
+  /* Typography (full Vietnamese diacritic support) */
+  --font-display: 'Cormorant Garamond', 'Times New Roman', serif;
+  --font-body: 'Be Vietnam Pro', 'Segoe UI', 'Roboto', sans-serif;
 
   /* Spacing & sizing */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
+  --space-5: 1.25rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
   --touch-target-min: 2.75rem;
@@ -33,17 +34,20 @@
   /* Radii */
   --radius-sm: 0.5rem;
   --radius-md: 1rem;
+  --radius-lg: 1.25rem;
   --radius-pill: 9999px;
 
   /* Z-index layers */
   --z-scene: 0;
   --z-constellation: 10;
   --z-controls: 20;
-  --z-dialog: 30;
-  --z-home-doors: 40;
+  --z-home-doors: 30;
+  --z-utility: 40;
+  --z-dialog: 50;
 
   /* Motion */
   --duration-fast: 180ms;
   --duration-normal: 320ms;
+  --duration-slow: 480ms;
   --duration-doors: 1250ms;
 }

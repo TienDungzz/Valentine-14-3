@@ -3,9 +3,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { parseAssetsManifest, type AssetsManifest, type MusicBoxAssetId } from './manifest';
 
 export interface LoadedMusicBoxAssets {
-  readonly base: THREE.Group;
-  readonly rose: THREE.Group;
-  readonly key: THREE.Group;
+  readonly splitScene: THREE.Group;
 }
 
 const MANIFEST_URL = '/assets-manifest.json';
@@ -23,21 +21,19 @@ export class MusicBoxAssetLoader {
 
     const manifest = await this.loadManifest();
     const entries = new Map(manifest.assets.map((entry) => [entry.id, entry.url]));
+    const splitUrl = entries.get('musicbox-split');
+    if (!splitUrl) {
+      throw new Error('Missing musicbox-split asset entry in manifest.');
+    }
 
-    const [baseGltf, roseGltf, keyGltf] = await Promise.all([
-      this.loadGlb('musicbox-base', entries.get('musicbox-base')!),
-      this.loadGlb('crystal-rose', entries.get('crystal-rose')!),
-      this.loadGlb('windup-key', entries.get('windup-key')!),
-    ]);
+    const splitGltf = await this.loadGlb('musicbox-split', splitUrl);
 
     if (this.disposed) {
       throw new Error('Asset loader disposed during load.');
     }
 
     return {
-      base: baseGltf.scene.clone(true),
-      rose: roseGltf.scene.clone(true),
-      key: keyGltf.scene.clone(true),
+      splitScene: splitGltf.scene.clone(true),
     };
   }
 
