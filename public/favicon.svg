@@ -1,10 +1,71 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="16" fill="#080d1c" />
+  <defs>
+    <radialGradient id="nightBg" cx="50%" cy="42%" r="64%">
+      <stop offset="0%" stop-color="#18284d" />
+      <stop offset="58%" stop-color="#0b1328" />
+      <stop offset="100%" stop-color="#060a16" />
+    </radialGradient>
+    <radialGradient id="starAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff4d2" stop-opacity="0.72" />
+      <stop offset="48%" stop-color="#f4d898" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#f4d898" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="goldRing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff3d2" />
+      <stop offset="50%" stop-color="#e5c57f" />
+      <stop offset="100%" stop-color="#b99c62" />
+    </linearGradient>
+    <linearGradient id="crystalStar" x1="25%" y1="8%" x2="78%" y2="92%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="46%" stop-color="#f2f6ff" />
+      <stop offset="100%" stop-color="#f4d898" />
+    </linearGradient>
+  </defs>
+
+  <!-- Midnight sky crystal tile -->
+  <rect width="64" height="64" rx="15" fill="url(#nightBg)" />
+  <rect
+    x="3.5"
+    y="3.5"
+    width="57"
+    height="57"
+    rx="12"
+    fill="none"
+    stroke="url(#goldRing)"
+    stroke-opacity="0.55"
+    stroke-width="1.35"
+  />
+
+  <!-- Soft warm champagne halo -->
+  <circle cx="32" cy="32" r="22" fill="url(#starAura)" />
+
+  <!-- Subtle crystalline heart constellation ring -->
   <path
-    d="M32 10l6.2 15.8L54 32l-15.8 6.2L32 54l-6.2-15.8L10 32l15.8-6.2z"
-    fill="#f4d898"
-    stroke="#fff9ea"
-    stroke-width="1.5"
+    d="M32 51.5C22.2 44.8 11.5 36.2 11.5 24.8C11.5 17.8 16.9 12.8 23.1 12.8C27.2 12.8 30.3 15 32 18.2C33.7 15 36.8 12.8 40.9 12.8C47.1 12.8 52.5 17.8 52.5 24.8C52.5 36.2 41.8 44.8 32 51.5Z"
+    fill="none"
+    stroke="url(#goldRing)"
+    stroke-opacity="0.58"
+    stroke-width="1.4"
     stroke-linejoin="round"
   />
+
+  <!-- Luminous faceted 5-point White Valentine crystal star -->
+  <path
+    d="M32 15.8L36.25 25.4L46.7 26.55L38.9 33.6L41.05 43.9L32 38.65L22.95 43.9L25.1 33.6L17.3 26.55L27.75 25.4Z"
+    fill="url(#crystalStar)"
+    stroke="#fff9ea"
+    stroke-width="1"
+    stroke-linejoin="round"
+  />
+
+  <!-- Inner crystal facet highlight -->
+  <path d="M32 15.8L32 31.6L27.75 25.4Z" fill="#ffffff" fill-opacity="0.88" />
+  <path d="M32 15.8L36.25 25.4L32 31.6Z" fill="#e6effe" fill-opacity="0.55" />
+  <path d="M32 31.6L38.9 33.6L41.05 43.9L32 38.65Z" fill="#dfb96d" fill-opacity="0.42" />
+
+  <!-- Tiny corner constellation sparks -->
+  <circle cx="13.5" cy="13.5" r="1.2" fill="#f7f9ff" fill-opacity="0.85" />
+  <circle cx="50.5" cy="13.5" r="1.1" fill="#f4d898" fill-opacity="0.85" />
+  <circle cx="50.5" cy="50.5" r="1.2" fill="#f7f9ff" fill-opacity="0.75" />
+  <circle cx="13.5" cy="50.5" r="1.05" fill="#f4d898" fill-opacity="0.75" />
 </svg>
