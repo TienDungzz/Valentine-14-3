@@ -182,7 +182,7 @@ export class WebGLRuntime {
     this.scene = new THREE.Scene();
     this.backgroundTexture = createStarryNightSkyTexture();
     this.scene.background = this.backgroundTexture;
-    this.scene.fog = new THREE.FogExp2(0x060a13, 0.026);
+    this.scene.fog = new THREE.FogExp2(0x060a13, 0.015);
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,

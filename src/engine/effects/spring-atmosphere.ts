@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 export interface SpringAtmosphereController {
   readonly group: THREE.Group;
+  setCelebrationBoost(level: number): void;
   setReducedMotion(enabled: boolean): void;
   update(deltaSeconds: number, elapsedSeconds: number): void;
   dispose(): void;
@@ -142,14 +143,14 @@ export function createSpringAtmosphere(isCompact: boolean): SpringAtmosphereCont
     const ry = s2 - Math.floor(s2);
     const rz = s3 - Math.floor(s3);
 
-    // Full 360-degree dome surrounding the music box so orbiting reveals stars in every direction
+    // Full 360-degree dome surrounding both Scene 1 and wide Scene 2 camera orbits
     const theta = rx * Math.PI * 2;
     const elevation = -0.14 + Math.pow(ry, 0.85) * (Math.PI * 0.52);
-    const radius = 12.5 + rz * 9.5;
+    const radius = 22.0 + rz * 14.0;
     const cosElev = Math.cos(elevation);
 
     skyPositions[i * 3] = Math.cos(theta) * cosElev * radius;
-    skyPositions[i * 3 + 1] = Math.sin(elevation) * radius + 0.6;
+    skyPositions[i * 3 + 1] = Math.sin(elevation) * radius + 2.0;
     skyPositions[i * 3 + 2] = Math.sin(theta) * cosElev * radius;
 
     const tint = starTintColors[i % starTintColors.length]!;
@@ -298,9 +299,15 @@ export function createSpringAtmosphere(isCompact: boolean): SpringAtmosphereCont
   group.add(petalMesh);
 
   let reducedMotion = false;
+  let celebrationBoost = 0;
 
   return {
     group,
+    setCelebrationBoost(level: number): void {
+      celebrationBoost = THREE.MathUtils.clamp(level, 0, 1);
+      dustMat.opacity = THREE.MathUtils.lerp(0.82, 0.98, celebrationBoost);
+      dustMat.size = THREE.MathUtils.lerp(0.075, 0.092, celebrationBoost);
+    },
     setReducedMotion(enabled: boolean): void {
       reducedMotion = enabled;
     },
@@ -309,14 +316,15 @@ export function createSpringAtmosphere(isCompact: boolean): SpringAtmosphereCont
         return;
       }
 
+      const speedMul = 1 + celebrationBoost * 0.65;
       const posAttr = dustGeo.attributes['position'];
       if (posAttr) {
         for (let i = 0; i < dustCount; i += 1) {
-          const speed = dustSpeed[i] ?? 0.09;
+          const speed = (dustSpeed[i] ?? 0.09) * speedMul;
           const bx = dustBaseX[i] ?? 0;
           const bz = dustBaseZ[i] ?? 0;
           let y = posAttr.getY(i) + speed * deltaSeconds;
-          if (y > 3.2) {
+          if (y > 4.2) {
             y = 0.08;
           }
           const x = bx + Math.sin(elapsedSeconds * 0.65 + i) * 0.08;

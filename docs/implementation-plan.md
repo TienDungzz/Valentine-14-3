@@ -49,11 +49,11 @@ Phạm vi theo [yêu cầu sản phẩm](product-requirements.md), hình ảnh t
 ## Giai đoạn 4 — Hoạt cảnh 3 Nhịp Lên Dây & Chuyển cảnh liền mạch
 **Mục tiêu:** Hiện thực hóa trọn vẹn cơ chế **3 nhịp lên dây cót** thả **`4 + 5 + 5 = 14` vì sao** và chuyển camera mượt trong cùng một không gian 3D.
 
-- [ ] **4.1** Xây `src/features/windup-controls/`: thanh chấm tiến độ `0/3 → 3/3`, câu dẫn nghiêng ngắn có `aria-live="polite"`, nút **“Lên dây cót (1/3)” → “(2/3)” → “(3/3)”** tự khóa khi đang chạy nhịp.
-- [ ] **4.2** Lập trình timeline 3 nhịp trong `src/engine/music-box/`: mỗi nhịp xoay chìa khóa 1 vòng (`360°`), mở nắp bản lề (`0° → 30° → 95°`), tăng dần ánh sáng vàng champagne bên trong và bật/tăng độ mượt xoay bông hồng pha lê.
-- [ ] **4.3** Xây `src/engine/stars/` (phần bay lên): tạo hình học 14 vì sao pha lê 5 cánh cắt cạnh dùng chung 1 geometry; giải phóng làn sao bay lên từ miệng hộp nhạc kèm vệt bụi sáng theo 3 đợt **`4 + 5 + 5 = 14` sao**.
-- [ ] **4.4** Lập trình camera timeline đơn nhất trong `src/engine/camera/`: sau nhịp 3, lùi camera thu nhỏ Hộp Nhạc Pha Lê xuống bệ gỗ tối ở mép dưới đồng thời ngẩng lên bầu trời đêm xuân theo 14 vì sao.
-- [ ] **4.5** Cài đặt chế độ giảm chuyển động cho cả 3 nhịp và chuyển cảnh (rút gọn/bỏ quỹ đạo camera dài nhưng giữ trọn đủ 3 nhịp → Cảnh 2) và kiểm tra tạm dừng/tiếp tục khi ẩn tab.
+- [x] **4.1** Xây `src/features/windup-controls/`: thanh chấm tiến độ `0/3 → 3/3`, câu dẫn nghiêng ngắn có `aria-live="polite"`, nút **“Lên dây cót (1/3)” → “(2/3)” → “(3/3)”** tự khóa khi đang chạy nhịp.
+- [x] **4.2** Lập trình timeline 3 nhịp trong `src/engine/music-box/`: mỗi nhịp xoay chìa khóa 1 vòng (`360°`), mở nắp bản lề (`0° → 30° → 95°`), tăng dần ánh sáng vàng champagne bên trong và bật/tăng độ mượt xoay bông hồng pha lê.
+- [x] **4.3** Xây `src/engine/stars/` (phần bay lên): tạo hình học 14 vì sao pha lê 5 cánh cắt cạnh dùng chung 1 geometry; giải phóng làn sao bay lên từ miệng hộp nhạc kèm vệt bụi sáng theo 3 đợt **`4 + 5 + 5 = 14` sao**.
+- [x] **4.4** Lập trình camera timeline đơn nhất trong `src/engine/camera/`: sau nhịp 3, lùi camera thu nhỏ Hộp Nhạc Pha Lê xuống bệ gỗ tối ở mép dưới đồng thời ngẩng lên bầu trời đêm xuân theo 14 vì sao.
+- [x] **4.5** Cài đặt chế độ giảm chuyển động cho cả 3 nhịp và chuyển cảnh (rút gọn/bỏ quỹ đạo camera dài nhưng giữ trọn đủ 3 nhịp → Cảnh 2) và kiểm tra tạm dừng/tiếp tục khi ẩn tab.
 
 **Điều kiện hoàn thành (DoD):** Nhấn đủ 3 nhịp chạy mượt không thể spam trùng, hộp nhạc mở đúng bản lề không xuyên vật thể, chuyển cảnh liền mạch sang Cảnh 2 trên cả Desktop và Mobile.
 

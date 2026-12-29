@@ -11,21 +11,26 @@ import {
 } from '../effects';
 import { createMusicBoxAssembly, type MusicBoxAssembly } from '../music-box';
 import { RenderLoop, WebGLRuntime } from '../runtime';
+import { createStarAscentSystem, type StarAscentSystemController } from '../stars';
 import type { MusicBoxLidPreviewPose, StoryEngineAdapter } from '../types';
 
 const DEG_TO_RAD = Math.PI / 180;
 
-const STEP_TARGET_ANGLES: Record<WindupStep, { lidRad: number; glow: number; spin: number }> = {
-  1: { lidRad: 30 * DEG_TO_RAD, glow: 1.45, spin: 0.25 },
-  2: { lidRad: 95 * DEG_TO_RAD, glow: 2.1, spin: 0.65 },
-  3: { lidRad: 95 * DEG_TO_RAD, glow: 2.7, spin: 0.95 },
+const STEP_TARGET_POSES: Record<
+  WindupStep,
+  { lidRad: number; glow: number; spin: number; celebration: number }
+> = {
+  1: { lidRad: 30 * DEG_TO_RAD, glow: 1.45, spin: 0.3, celebration: 0.15 },
+  2: { lidRad: 95 * DEG_TO_RAD, glow: 2.1, spin: 0.68, celebration: 0.5 },
+  3: { lidRad: 95 * DEG_TO_RAD, glow: 2.65, spin: 0.96, celebration: 1.0 },
 };
 
-interface ActiveAnimation {
+interface ActiveWindupAnimation {
   elapsed: number;
   duration: number;
-  onProgress: (t: number) => void;
-  resolve: () => void;
+  readonly onProgress: (t: number) => void;
+  readonly onFastForward: () => void;
+  readonly resolve: () => void;
 }
 
 function easeInOutCubic(t: number): number {
@@ -37,15 +42,20 @@ export function createStoryEngine(container: HTMLElement): StoryEngineAdapter {
   let cameraRig: CameraRig | null = null;
   let table: CrystalTableController | null = null;
   let atmosphere: SpringAtmosphereController | null = null;
+  let stars: StarAscentSystemController | null = null;
   let musicBox: MusicBoxAssembly | null = null;
-  let activeAnim: ActiveAnimation | null = null;
+  let activeAnim: ActiveWindupAnimation | null = null;
   let currentLidAngle = 0;
   let currentKeyAngle = 0;
-  let currentGlow = 1.0;
+  let currentGlow = 0.9;
+  let currentSpin = 0;
+  let currentCelebration = 0;
+  let reducedMotion = false;
   let disposed = false;
 
   const runtime = new WebGLRuntime(container, (viewport) => {
     cameraRig?.resize(viewport);
+    stars?.setCompactLayout(viewport.isCompact);
   });
 
   const initialViewport = runtime.getViewportSize();
@@ -57,6 +67,9 @@ export function createStoryEngine(container: HTMLElement): StoryEngineAdapter {
 
   atmosphere = createSpringAtmosphere(initialViewport.isCompact);
   runtime.scene.add(atmosphere.group);
+
+  stars = createStarAscentSystem(initialViewport.isCompact);
+  runtime.scene.add(stars.group);
 
   const handlePointerMove = (event: PointerEvent): void => {
     if (!cameraRig) {
@@ -82,6 +95,7 @@ export function createStoryEngine(container: HTMLElement): StoryEngineAdapter {
     }
 
     musicBox?.update(deltaSeconds);
+    stars?.update(deltaSeconds, elapsedSeconds);
     atmosphere?.update(deltaSeconds, elapsedSeconds);
     cameraRig?.update(deltaSeconds);
 
@@ -118,11 +132,11 @@ export function createStoryEngine(container: HTMLElement): StoryEngineAdapter {
       runtime.scene.add(musicBox.root);
     },
 
-    enterScene1(reducedMotion: boolean): void {
+    enterScene1(useReducedMotion: boolean): void {
       if (!cameraRig || disposed) {
         return;
       }
-      cameraRig.setPreset('scene1', reducedMotion);
+      cameraRig.setPreset('scene1', useReducedMotion || reducedMotion);
     },
 
     setLidPreviewPose(pose: MusicBoxLidPreviewPose): void {
@@ -133,45 +147,61 @@ export function createStoryEngine(container: HTMLElement): StoryEngineAdapter {
       if (pose === 'closed') {
         currentLidAngle = 0;
         currentGlow = 0.9;
+        currentSpin = 0;
         musicBox.setLidAngle(0);
         musicBox.setInnerGlow(0.9);
         musicBox.setRoseSpinSpeed(0);
       } else if (pose === 'half') {
         currentLidAngle = 30 * DEG_TO_RAD;
         currentGlow = 1.45;
+        currentSpin = 0.3;
         musicBox.setLidAngle(currentLidAngle);
         musicBox.setInnerGlow(currentGlow);
-        musicBox.setRoseSpinSpeed(0.3);
+        musicBox.setRoseSpinSpeed(currentSpin);
       } else {
         currentLidAngle = 95 * DEG_TO_RAD;
         currentGlow = 2.2;
+        currentSpin = 0.7;
         musicBox.setLidAngle(currentLidAngle);
         musicBox.setInnerGlow(currentGlow);
-        musicBox.setRoseSpinSpeed(0.7);
+        musicBox.setRoseSpinSpeed(currentSpin);
       }
     },
 
-    async playWindupStep(step: WindupStep, reducedMotion: boolean): Promise<void> {
+    async playWindupStep(step: WindupStep, useReducedMotion: boolean): Promise<void> {
       if (!musicBox || disposed) {
         return;
       }
       cancelActiveAnimation();
 
-      const target = STEP_TARGET_ANGLES[step];
+      const target = STEP_TARGET_POSES[step];
       const startLid = currentLidAngle;
       const startKey = currentKeyAngle;
       const endKey = startKey + Math.PI * 2;
       const startGlow = currentGlow;
+      const startSpin = currentSpin;
+      const startCelebration = currentCelebration;
       const box = musicBox;
+      const isReduced = useReducedMotion || reducedMotion;
 
-      if (reducedMotion) {
+      const applyFinalPose = (): void => {
         currentLidAngle = target.lidRad;
         currentKeyAngle = endKey;
         currentGlow = target.glow;
+        currentSpin = target.spin;
+        currentCelebration = target.celebration;
         box.setLidAngle(currentLidAngle);
         box.setKeyAngle(currentKeyAngle);
         box.setInnerGlow(currentGlow);
-        box.setRoseSpinSpeed(target.spin);
+        box.setRoseSpinSpeed(isReduced ? 0 : currentSpin);
+        atmosphere?.setCelebrationBoost(currentCelebration);
+      };
+
+      // Release this step's symmetrical star wave (4 + 5 + 5 = 14) from the crystal music box
+      stars?.releaseWave(step, isReduced);
+
+      if (isReduced) {
+        applyFinalPose();
         return;
       }
 
@@ -183,37 +213,68 @@ export function createStoryEngine(container: HTMLElement): StoryEngineAdapter {
             currentLidAngle = THREE.MathUtils.lerp(startLid, target.lidRad, t);
             currentKeyAngle = THREE.MathUtils.lerp(startKey, endKey, t);
             currentGlow = THREE.MathUtils.lerp(startGlow, target.glow, t);
+            currentSpin = THREE.MathUtils.lerp(startSpin, target.spin, t);
+            currentCelebration = THREE.MathUtils.lerp(startCelebration, target.celebration, t);
             box.setLidAngle(currentLidAngle);
             box.setKeyAngle(currentKeyAngle);
             box.setInnerGlow(currentGlow);
-            box.setRoseSpinSpeed(target.spin * t);
+            box.setRoseSpinSpeed(currentSpin);
+            atmosphere?.setCelebrationBoost(currentCelebration);
+          },
+          onFastForward: () => {
+            applyFinalPose();
+            box.setRoseSpinSpeed(0);
           },
           resolve,
         };
       });
     },
 
-    async transitionToConstellation(reducedMotion: boolean): Promise<void> {
+    async transitionToConstellation(useReducedMotion: boolean): Promise<void> {
       if (!cameraRig || disposed) {
         return;
       }
-      cameraRig.setPreset('scene2', reducedMotion);
+      const isReduced = useReducedMotion || reducedMotion;
+      await cameraRig.transitionToPreset(
+        'scene2',
+        STORY_TIMINGS.cameraTransitionSeconds,
+        isReduced,
+        (t) => {
+          stars?.setConstellationVisibility(t);
+        },
+      );
     },
 
     syncOpenedStars(_openedStarIds: ReadonlySet<StarId>, _finaleUnlocked: boolean): void {
-      // Implemented in Phase 5 alongside the symmetrical 14-star constellation system.
+      // Implemented in Phase 5 alongside the interactive 14-star constellation state.
     },
 
     resetToScene1(): void {
       cancelActiveAnimation();
+      cameraRig?.cancelActiveTimeline();
       currentLidAngle = 0;
       currentKeyAngle = 0;
       currentGlow = 0.9;
+      currentSpin = 0;
+      currentCelebration = 0;
       musicBox?.reset();
-      cameraRig?.setPreset('scene1', false);
+      stars?.reset();
+      atmosphere?.setCelebrationBoost(0);
+      cameraRig?.setPreset('scene1', reducedMotion);
     },
 
     setReducedMotion(enabled: boolean): void {
+      reducedMotion = enabled;
+      if (enabled && activeAnim) {
+        const done = activeAnim;
+        activeAnim = null;
+        done.onFastForward();
+        done.resolve();
+      }
+      if (musicBox) {
+        musicBox.setRoseSpinSpeed(enabled ? 0 : currentSpin);
+      }
+      stars?.setReducedMotion(enabled);
       atmosphere?.setReducedMotion(enabled);
       cameraRig?.setReducedMotion(enabled);
     },
@@ -228,6 +289,11 @@ export function createStoryEngine(container: HTMLElement): StoryEngineAdapter {
         runtime.scene.remove(musicBox.root);
         musicBox.dispose();
         musicBox = null;
+      }
+      if (stars) {
+        runtime.scene.remove(stars.group);
+        stars.dispose();
+        stars = null;
       }
       if (table) {
         runtime.scene.remove(table.group);

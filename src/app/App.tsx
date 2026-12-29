@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { MESSAGES_VI, UI_TEXT } from '@/content';
 import { getWindupCaption, type WindupStep } from '@/domain/messages';
 import { HomeEntry } from '@/features/home-entry';
+import { WindupControls } from '@/features/windup-controls';
 import { focusElementSafely } from '@/shared/lib';
 import { CrystalButton } from '@/shared/ui';
 import { useStoryController, type StoryEngineFactory } from './model';
@@ -32,11 +33,16 @@ export function App({ engineFactory }: AppProps = {}) {
     state.phase === 'homeReady' ||
     state.phase === 'revealingCrystal';
 
-  const isScene1Active = state.phase === 'scene1Ready' || state.phase === 'winding';
+  const isScene1HudVisible =
+    state.phase === 'scene1Ready' || state.phase === 'winding' || state.phase === 'transitioning';
 
-  // Move focus cleanly to the primary Scene 1 wind-up button right after the crystal veil finishes dissolving
+  // Move focus cleanly to the primary Scene 1 wind-up button right after Home reveal or Replay reset
   useEffect(() => {
-    if (previousPhaseRef.current === 'revealingCrystal' && state.phase === 'scene1Ready') {
+    const prev = previousPhaseRef.current;
+    if (
+      state.phase === 'scene1Ready' &&
+      (prev === 'revealingCrystal' || prev === 'scene2Ready' || prev === 'transitioning')
+    ) {
       focusElementSafely(windupButtonRef.current);
     }
     previousPhaseRef.current = state.phase;
@@ -47,6 +53,11 @@ export function App({ engineFactory }: AppProps = {}) {
     state.activeWindupStep ?? (state.windupCount === 0 ? null : state.windupCount);
   const currentCaption =
     activeStepForCaption !== null ? getWindupCaption(MESSAGES_VI, activeStepForCaption) : undefined;
+
+  const windupButtonLabel =
+    state.phase === 'winding'
+      ? UI_TEXT.scene1.windingLabel
+      : UI_TEXT.scene1.windupButton(nextWindupStep);
 
   return (
     <main className="app-stage">
@@ -75,74 +86,36 @@ export function App({ engineFactory }: AppProps = {}) {
         <div className="app-stage__hud">
           <header className="app-stage__header">
             <span className="app-stage__brand">{UI_TEXT.brandMark}</span>
-            <CrystalButton
-              variant="ghost"
-              compact
-              active={reducedMotion}
-              aria-pressed={reducedMotion}
-              onClick={toggleReducedMotion}
-            >
-              {UI_TEXT.home.reducedMotion}
-            </CrystalButton>
+            <div className="app-stage__header-actions">
+              {state.phase === 'scene2Ready' && (
+                <CrystalButton variant="ghost" compact onClick={resetStory}>
+                  {UI_TEXT.scene2.replay}
+                </CrystalButton>
+              )}
+              <CrystalButton
+                variant="ghost"
+                compact
+                active={reducedMotion}
+                aria-pressed={reducedMotion}
+                onClick={toggleReducedMotion}
+              >
+                {UI_TEXT.home.reducedMotion}
+              </CrystalButton>
+            </div>
           </header>
 
-          {isScene1Active && (
-            <section className="app-stage__scene1-controls" aria-label="Điều khiển lên dây cót">
-              <div
-                className="app-stage__step-track"
-                aria-label={UI_TEXT.scene1.progressLabel(state.windupCount)}
-              >
-                {([1, 2, 3] as const).map((step, index) => {
-                  const isFilled = step <= state.windupCount || step === state.activeWindupStep;
-                  const isLineActive =
-                    step < state.windupCount ||
-                    (state.activeWindupStep !== null && step < state.activeWindupStep);
-                  return (
-                    <span key={step} className="app-stage__step-segment">
-                      <span
-                        className={
-                          isFilled
-                            ? 'app-stage__step-dot app-stage__step-dot--active'
-                            : 'app-stage__step-dot'
-                        }
-                      />
-                      {index < 2 && (
-                        <span
-                          className={
-                            isLineActive
-                              ? 'app-stage__step-line app-stage__step-line--active'
-                              : 'app-stage__step-line'
-                          }
-                        />
-                      )}
-                    </span>
-                  );
-                })}
-              </div>
-
-              <p className="app-stage__caption" aria-live="polite">
-                {currentCaption ? currentCaption.text : ''}
-              </p>
-
-              <CrystalButton
-                ref={windupButtonRef}
-                variant="windup"
-                disabled={state.phase !== 'scene1Ready'}
-                onClick={startWindup}
-              >
-                {state.phase === 'winding'
-                  ? UI_TEXT.scene1.windingLabel
-                  : UI_TEXT.scene1.windupButton(nextWindupStep)}
-              </CrystalButton>
-            </section>
-          )}
-
-          {state.phase === 'scene2Ready' && (
-            <section className="app-stage__scene2-bar" aria-label="Điều khiển Cảnh 2">
-              <CrystalButton variant="ghost" compact onClick={resetStory}>
-                {UI_TEXT.scene2.replay}
-              </CrystalButton>
-            </section>
+          {isScene1HudVisible && (
+            <WindupControls
+              ref={windupButtonRef}
+              phase={state.phase}
+              windupCount={state.windupCount}
+              activeStep={state.activeWindupStep}
+              caption={currentCaption ? currentCaption.text : ''}
+              progressAriaLabel={UI_TEXT.scene1.progressLabel(state.windupCount)}
+              buttonLabel={windupButtonLabel}
+              reducedMotion={reducedMotion}
+              onWindup={startWindup}
+            />
           )}
         </div>
       )}
